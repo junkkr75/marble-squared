@@ -224,7 +224,7 @@
   .lvl-btn .sub { display: block; font-size: 12px; font-weight: 800; color: #a9b8e8; }
   .lvl-btn .best { font-size: 13px; font-weight: 900; color: #9be7b0; flex: 0 0 auto; }
   .lvl-btn.current { outline: 3px solid #f5b921; outline-offset: -1px; }
-  .how { font-size: 14px; font-weight: 700; line-height: 1.55; color: #dbe4ff; margin: 0 0 8px; }
+  .how { font-size: 14.5px; font-weight: 700; line-height: 1.6; color: #dbe4ff; margin: 0 0 10px; }
   .how b { color: #ffd34d; }
   .set-row {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -346,11 +346,11 @@
   </header>
 
   <main id="stage">
-    <canvas id="game" aria-label="Marble Squared game board. Swipe or drag to tip the slab, use the buttons below to spin and tip."></canvas>
+    <canvas id="game" aria-label="Marble Squared game board. Swipe to tip the board. Use the buttons below to spin and tip."></canvas>
     <div class="stage-chip" id="orientChip"><b>Front view</b></div>
     <div id="aidToggles">
     <button id="depthToggle" class="chunky aid-toggle" type="button" aria-pressed="true" title="Lane aids"
-      aria-label="Lane, marble and goal aids on: current slice volume, bottom grid, and marble and goal cells and drop lines shown. Tap to hide them. Block aids are the separate button beside it.">
+      aria-label="Lane aids on. Glowing box, bottom grid, and marble and goal marks shown. Tap to hide them.">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/>
@@ -359,7 +359,7 @@
       </svg>
     </button>
     <button id="blockToggle" class="chunky aid-toggle" type="button" aria-pressed="false" title="Block aids"
-      aria-label="Block aids off: drop lines and bottom cells for ghost blocks and solid blocks in your current lane hidden. Tap to show them. Same switch as Block depth aids in Settings.">
+      aria-label="Block aids off. Tap to draw a line under each block. The line shows its lane. Same as Block aids in Settings.">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="4" y="2.5" width="16" height="13" rx="3.5" stroke-dasharray="3.2 2.6"/>
@@ -368,7 +368,7 @@
       </svg>
     </button>
     <button id="colorToggle" class="chunky aid-toggle" type="button" aria-pressed="false" title="Color depth"
-      aria-label="Color depth off: slice volume ice-cyan and ghost blocks violet. Tap to color ghosts and your slice by depth order, front slice ice-cyan, then violet, pink, amber and coral toward the back. Same switch as Color depth in Settings.">
+      aria-label="Color depth off. Tap to color each lane, front to back. Same as Color depth in Settings.">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="3" y="10" width="12" height="11" rx="3" stroke="#22d3ee"/>
@@ -378,7 +378,7 @@
       </svg>
     </button>
     </div>
-    <div id="swipeHint">↔ Swipe the slab to tip it ↕</div>
+    <div id="swipeHint">↔ Swipe the board to tip it ↕</div>
     <div id="aidToast" aria-live="polite"></div>
 
     <section id="tutorial" hidden aria-live="polite" aria-label="How to play tutorial">
@@ -418,12 +418,12 @@
 
   <nav id="controls" aria-label="Game controls">
     <div class="ctl-row">
-      <button id="spinCcw" class="chunky ctl-btn" type="button" aria-label="Spin slab counterclockwise (Q)">⟲<span class="sub">SPIN</span></button>
-      <button id="tipLeft" class="chunky ctl-btn tip-btn" type="button" aria-label="Tip: pull slab left, like swiping left">◀<span class="sub">TIP</span></button>
-      <button id="tipUp" class="chunky ctl-btn tip-btn" type="button" aria-label="Tip: pull slab up, like swiping up">▲<span class="sub">TIP</span></button>
-      <button id="tipDown" class="chunky ctl-btn tip-btn" type="button" aria-label="Tip: pull slab down, like swiping down">▼<span class="sub">TIP</span></button>
-      <button id="tipRight" class="chunky ctl-btn tip-btn" type="button" aria-label="Tip: pull slab right, like swiping right">▶<span class="sub">TIP</span></button>
-      <button id="spinCw" class="chunky ctl-btn" type="button" aria-label="Spin slab clockwise (E)">⟳<span class="sub">SPIN</span></button>
+      <button id="spinCcw" class="chunky ctl-btn" type="button" aria-label="Spin board left (Q)">⟲<span class="sub">SPIN</span></button>
+      <button id="tipLeft" class="chunky ctl-btn tip-btn" type="button" aria-label="Tip left, like swiping left">◀<span class="sub">TIP</span></button>
+      <button id="tipUp" class="chunky ctl-btn tip-btn" type="button" aria-label="Tip up, like swiping up">▲<span class="sub">TIP</span></button>
+      <button id="tipDown" class="chunky ctl-btn tip-btn" type="button" aria-label="Tip down, like swiping down">▼<span class="sub">TIP</span></button>
+      <button id="tipRight" class="chunky ctl-btn tip-btn" type="button" aria-label="Tip right, like swiping right">▶<span class="sub">TIP</span></button>
+      <button id="spinCw" class="chunky ctl-btn" type="button" aria-label="Spin board right (E)">⟳<span class="sub">SPIN</span></button>
     </div>
     <div class="ctl-row">
       <button id="undoBtn" class="chunky ctl-btn util-btn" type="button">↩ Undo</button>
@@ -436,95 +436,97 @@
 <div id="scrim"></div>
 <aside id="drawer" aria-label="Menu">
   <h2>MARBLE <span class="sq">SQUARED</span></h2>
-  <div class="tagline">One campaign, three depths: the slab gets thicker.
-    Chapter 1 teaches the flip, Chapter 2 the lane-hop, Chapter 3 is the deep end.</div>
-  <div id="progressLine">★ 0/30 challenges met · 0/30 solved</div>
+  <div class="tagline">30 levels. 3 chapters. The board gets thicker.
+    Chapter 1: flip. Chapter 2: change lanes. Chapter 3: 4 lanes.</div>
+  <div id="progressLine">★ 0/30 stars · 0/30 solved</div>
 
-  <h3>Campaign · 30 levels</h3>
+  <h3>Levels · 30</h3>
   <div id="levelList"></div>
 
   <h3>How to play</h3>
-  <p class="how">Roll the <b>orange marble</b> into the <b>green goal</b>. Gravity always pulls
-    <b>down the screen</b> — you rotate the slab, and the marble slides until a wall or the edge stops it.
-    Touching the goal wins; you don't need to stop on it.</p>
-  <p class="how"><b>Spin ⟲ ⟳</b> turns the board. Gravity pulls sideways.
-    <b>Tip ◀ ▲ ▼ ▶</b> — or swipe the board — turns it <b>sideways</b>.
+  <p class="how"><b>Roll</b> the <b>orange marble</b> into the <b>green goal</b>.
+    Gravity pulls <b>down</b>. The marble slides until a wall or the edge stops it.
+    Touch the goal to win. You do not need to stop on it.</p>
+  <p class="how"><b>Spin ⟲ ⟳</b> turns the board. Gravity pulls <b>sideways</b>.
+    <b>Swipe</b> the board, or tap <b>TIP ◀ ▲ ▼ ▶</b>. The board turns sideways.
     You see its thin edge.</p>
   <p class="how">A <b>lane</b> is one layer of the board, front to back.
-    The front lane sits down-left. The back lane sits <b>up-right</b> behind it.
-    The <b>glowing box</b> shows your lane. It is always <b>light blue</b>.
-    In <b>front view</b> the box wraps one lane. In <b>side view</b> it spans
-    every lane. The label above the board names your lane too.
-    <b>Solid blocks</b> are in your lane. They stop you.
-    <b>Ghost blocks</b> are in other lanes. They look dashed.
-    You roll through them. A <b>solid ring</b> means the goal is in your lane.
+    The front lane sits <b>down-left</b>. The back lane sits <b>up-right</b>, behind it.
+    The <b>glowing light-blue box</b> shows your lane.
+    The label above the board names it too.
+    In <b>side view</b>, the box covers all lanes.</p>
+  <p class="how"><b>Solid blocks</b> are in your lane. They stop you.
+    <b>Ghost blocks</b> are in other lanes. They look dashed. Roll through them.
+    A <b>solid ring</b> means the goal is in your lane.
     A <b>dashed ring</b> means it is not.</p>
-  <p class="how">The bottom of the board has a <b>grid</b>. Each row is one lane.
+  <p class="how">Look at the <b>grid</b> at the bottom. Each row is one lane.
     <b>Orange</b> marks the marble. <b>Green</b> marks the goal.
-    Lines drop from the marble and goal to their marks.
-    Tap the <b>eye</b> button to hide or show these aids.
-    <b>Block aids</b> draw a line under each block too.
-    The line shows which lane the block is in.
-    They turn <b>on by themselves in Chapter 2</b>.
-    Tap the <b>Block aids</b> button to turn them off or on.
-    <b>Color depth</b> colors each lane, front to back:
-    light blue, violet, pink, then orange.
-    Colors move when the board turns. It is off by default.</p>
-  <p class="how"><b>Chapter 1 · Depth 1 (levels 1–10).</b> The slab is one cell thick.
-    Its secret: <b>tip it over twice</b> and gravity reverses while the marble barely
-    moves — the first tip points gravity through the slab's thin side, so nothing
-    slides. That <b>flip</b> is the whole chapter.</p>
-  <p class="how"><b>Chapter 2 · Depth 2 (levels 11–20).</b> Two lanes: front and back.
-    The label names your lane. Tip the board and gravity pulls through it.
-    The marble moves to the other lane. Every level needs this.</p>
-  <p class="how"><b>Chapter 3 · Depth 4 (levels 21–30).</b> Four lanes.
-    The label shows your lane number. One tip can cross two or three lanes.
+    Lines join them to their marks. Tap the <b>eye</b> button to hide or show these aids.
+    <b>Block aids</b> draw a line under each block. The line shows its lane.
+    <b>Color depth</b> colors each lane. Front is <b>light blue</b>.
+    Then violet, pink and orange. Colors move when the board turns.</p>
+  <p class="how"><b>Chapter 1 · Levels 1–10 · 1 lane.</b>
+    Tip the same way <b>twice</b> to flip gravity.
+    First tip: the marble does not slide. Second tip: gravity points <b>up</b>.
+    Now the marble can go up.</p>
+  <p class="how"><b>Chapter 2 · Levels 11–20 · 2 lanes.</b>
+    Tip the board. Gravity pulls <b>through</b> the board.
+    The marble moves to the other lane. Use this in every level.
+    Block aids turn <b>on by themselves</b> here.</p>
+  <p class="how"><b>Chapter 3 · Levels 21–30 · 4 lanes.</b>
+    The label shows your lane number. One tip can cross <b>2 or 3 lanes</b>.
     Near ghosts look <b>bright</b>. Far ghosts look <b>faint</b>.
-    Block aids draw lines for blocks in your lane and the next lane.
-    Far blocks get a faint mark instead.</p>
-  <p class="how">Every challenge number is the true minimum, proven by the solver.
-    Meet it for a <b>★</b>. Progress, best scores and settings are saved on this
-    device, and the game reopens where you left off.</p>
-  <p class="how">Each chapter opens with a short tutorial on its first level —
-    <b>Level 1</b> (spin, tip, flip), <b>Level 11</b> (lanes &amp; the lane-hop) and
-    <b>Level 21</b> (four lanes, Color depth &amp; Block aids). Replay any of them:</p>
-  <button class="chunky tut-replay" type="button" data-tutorial="classic">▶ Tutorial · Ch. 1 · Depth 1 — Level 1</button>
-  <button class="chunky tut-replay" type="button" data-tutorial="thick">▶ Tutorial · Ch. 2 · Depth 2 — Level 11</button>
-  <button class="chunky tut-replay" type="button" data-tutorial="deep">▶ Tutorial · Ch. 3 · Depth 4 — Level 21</button>
+    Block aids draw lines for your lane and the next lane.
+    Far blocks get a faint mark.</p>
+  <p class="how">Beat the <b>challenge</b> number to earn a <b>★</b>.
+    It is the fewest moves possible.
+    The game saves your progress and settings on this device.
+    It opens where you left off.</p>
+  <p class="how">Each chapter starts with a short lesson.
+    Tap to play a lesson again:</p>
+  <button class="chunky tut-replay" type="button" data-tutorial="classic">▶ Play Chapter 1 lesson · Level 1</button>
+  <button class="chunky tut-replay" type="button" data-tutorial="thick">▶ Play Chapter 2 lesson · Level 11</button>
+  <button class="chunky tut-replay" type="button" data-tutorial="deep">▶ Play Chapter 3 lesson · Level 21</button>
 
   <h3>Settings</h3>
   <button class="set-row" type="button" role="switch" aria-checked="true" id="setMainAids">
-    <span class="set-meta">Lane, marble &amp; goal aids
-      <span class="set-sub">Glowing lane box, bottom grid, marble + goal marks &amp; lines — on by default, same as the eye button on the board</span>
+    <span class="set-meta">Lane aids
+      <span class="set-sub">Show the glowing box, bottom grid, and marble + goal marks. Same as the eye button on the board.</span>
     </span>
     <span class="switch" aria-hidden="true"></span>
   </button>
   <button class="set-row" type="button" role="switch" aria-checked="false" id="setObjectAids">
-    <span class="set-meta">Block depth aids
-      <span class="set-sub">Drop lines &amp; bottom cells for ghost blocks and solid blocks in your current lane — on from Chapter 2, same as the Block aids icon on the board</span>
+    <span class="set-meta">Block aids
+      <span class="set-sub">Draw a line under each block. The line shows its lane. Turns on in Chapter 2. Same as the dashed-block button on the board.</span>
     </span>
     <span class="switch" aria-hidden="true"></span>
   </button>
   <button class="set-row" type="button" role="switch" aria-checked="false" id="setColorDepth">
     <span class="set-meta">Color depth
-      <span class="set-sub">Ghost blocks &amp; your slice colored by depth order, front to back:
+      <span class="set-sub">Color each lane, front to back:
         <span class="depth-dot" style="color:#22d3ee">●</span> front
         <span class="depth-dot" style="color:#a78bfa">●</span> 2nd
         <span class="depth-dot" style="color:#f472b6">●</span> 3rd
         <span class="depth-dot" style="color:#fbbf24">●</span> 4th
-        <span class="depth-dot" style="color:#f87171">●</span> back —
-        off by default, same as the Color depth icon on the board</span>
+        <span class="depth-dot" style="color:#f87171">●</span> back.
+        Same as the layers button on the board.</span>
     </span>
     <span class="switch" aria-hidden="true"></span>
   </button>
-  <button class="set-row" type="button" role="switch" aria-checked="true" id="setSound">Sound
+  <button class="set-row" type="button" role="switch" aria-checked="true" id="setSound">
+    <span class="set-meta">Sound
+      <span class="set-sub">Play sounds when you move and win.</span>
+    </span>
     <span class="switch" aria-hidden="true"></span>
   </button>
-  <button class="set-row" type="button" role="switch" aria-checked="true" id="setHaptics">Haptics
+  <button class="set-row" type="button" role="switch" aria-checked="true" id="setHaptics">
+    <span class="set-meta">Vibration
+      <span class="set-sub">Phone buzzes when you move and win.</span>
+    </span>
     <span class="switch" aria-hidden="true"></span>
   </button>
 
-  <button id="closeDrawer" class="chunky gold" type="button">Back to the slab</button>
+  <button id="closeDrawer" class="chunky gold" type="button">Back to game</button>
 </aside>
 <script>
 "use strict";
@@ -2455,14 +2457,15 @@ function renderLevelList() {
     });
   });
   document.getElementById("progressLine").textContent =
-    "★ " + starred + "/" + TOTAL_LEVELS + " challenges met · " +
+    "★ " + starred + "/" + TOTAL_LEVELS + " stars · " +
     solved + "/" + TOTAL_LEVELS + " solved";
   CHAPTER_ORDER.forEach(function (id) {
     var chapter = CHAPTERS[id];
     var group = document.createElement("div");
     group.className = "lvl-group" + (id === "deep" ? " hard" : "");
-    group.textContent = "Chapter " + chapter.num + " · Depth " + chapter.depth +
-      " — " + chapter.label + " · Levels " + (chapter.offset + 1) + "–" +
+    group.textContent = "Chapter " + chapter.num + " · " + chapter.depth +
+      (chapter.depth === 1 ? " lane" : " lanes") + " · Levels " +
+      (chapter.offset + 1) + "–" +
       (chapter.offset + chapter.levels.length);
     list.appendChild(group);
     chapter.levels.forEach(function (lv, i) {
@@ -2477,8 +2480,9 @@ function renderLevelList() {
         "<span class='sub'>" + lv.tag + " · beat in " + lv.par + "</span></span>" +
         (rec ? "<span class='best'>" + (rec.star ? "★ " : "✓ ") + rec.moves + "</span>" : "");
       btn.setAttribute("aria-label", "Play level " + num + ", " + lv.name +
-        ", chapter " + chapter.num + " depth " + chapter.depth +
-        ", challenge beat in " + lv.par + " turns" +
+        ", chapter " + chapter.num + ", " + chapter.depth +
+        (chapter.depth === 1 ? " lane" : " lanes") +
+        ", beat in " + lv.par + " turns to earn a star" +
         (rec ? ", solved in " + rec.moves : ""));
       btn.addEventListener("click", function () {
         uiClick(); closeDrawer();
@@ -2609,8 +2613,8 @@ function setMainAids(on) {
   var btn = document.getElementById("depthToggle");
   btn.setAttribute("aria-pressed", String(settings.mainAids));
   btn.setAttribute("aria-label", settings.mainAids
-    ? "Lane, marble and goal aids on: current slice volume, bottom grid, and marble and goal cells and drop lines shown. Tap to hide them. Block aids are the separate button beside it."
-    : "Lane, marble and goal aids off: current slice volume, bottom grid, and marble and goal cells and drop lines hidden. Tap to show them. Block aids are the separate button beside it.");
+    ? "Lane aids on. Glowing box, bottom grid, and marble and goal marks shown. Tap to hide them."
+    : "Lane aids off. Tap to show the glowing box, bottom grid, and marble and goal marks.");
   document.getElementById("setMainAids")
     .setAttribute("aria-checked", String(settings.mainAids));
 }
@@ -2629,8 +2633,8 @@ function setObjectAids(on) {
   var btn = document.getElementById("blockToggle");
   btn.setAttribute("aria-pressed", String(settings.objectAids));
   btn.setAttribute("aria-label", settings.objectAids
-    ? "Block aids on: drop lines and bottom cells for ghost blocks and solid blocks in your current lane shown. Tap to hide them. Same switch as Block depth aids in Settings."
-    : "Block aids off: drop lines and bottom cells for ghost blocks and solid blocks in your current lane hidden. Tap to show them. Same switch as Block depth aids in Settings.");
+    ? "Block aids on. A line under each block shows its lane. Tap to hide the lines. Same as Block aids in Settings."
+    : "Block aids off. Tap to draw a line under each block. The line shows its lane. Same as Block aids in Settings.");
   document.getElementById("setObjectAids")
     .setAttribute("aria-checked", String(settings.objectAids));
 }
@@ -2640,8 +2644,8 @@ function setColorDepth(on) {
   var btn = document.getElementById("colorToggle");
   btn.setAttribute("aria-pressed", String(settings.colorDepth));
   btn.setAttribute("aria-label", settings.colorDepth
-    ? "Color depth on: ghost blocks and your slice colored by depth order, front slice ice-cyan, then violet, pink, amber and coral toward the back, updating as the slab turns. Tap to return to ice-cyan volume and violet ghosts. Same switch as Color depth in Settings."
-    : "Color depth off: slice volume ice-cyan and ghost blocks violet. Tap to color ghosts and your slice by depth order, front slice ice-cyan, then violet, pink, amber and coral toward the back. Same switch as Color depth in Settings.");
+    ? "Color depth on. Each lane has its own color, front to back. Tap to turn it off. Same as Color depth in Settings."
+    : "Color depth off. Tap to color each lane, front to back. Same as Color depth in Settings.");
   document.getElementById("setColorDepth")
     .setAttribute("aria-checked", String(settings.colorDepth));
 }
