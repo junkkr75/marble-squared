@@ -80,27 +80,33 @@
   #orientChip { top: 8px; right: 12px; }
   #orientChip b { color: #ffd34d; }
   #gravityChip { left: 12px; bottom: 8px; }
-  /* Aid toggles: top-left of stage, opposite orient chip — Lane
-     aids (main, on by default) with Block aids (ghost drop lines,
-     off by default) stacked right under it, so the pair never
-     collides with the orient chip at phone width. */
+  /* Aid toggles: one compact row of icon buttons at the top-left
+     of the stage (eye = Lane aids, dashed block = Block aids,
+     layers = Color depth), so they never cover the board the way
+     labelled pills did. Labels live in Settings, the buttons'
+     title/aria-label, and the tutorials; a gold dot marks ON,
+     a slash + dimming marks OFF. */
   #aidToggles {
     position: absolute; left: 12px; top: 8px; z-index: 4;
-    display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+    display: flex; flex-direction: row; align-items: center; gap: 8px;
   }
   .aid-toggle {
-    display: flex; align-items: center; gap: 7px;
-    font-size: 12.5px; border-radius: 999px; padding: 7px 12px 7px 10px; min-height: 40px;
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; min-height: 44px;
+    border-radius: 14px; padding: 0;
   }
-  .aid-toggle svg { width: 20px; height: 20px; flex: 0 0 auto; display: block; }
+  .aid-toggle svg { width: 22px; height: 22px; flex: 0 0 auto; display: block; }
   .aid-toggle .state {
-    font-size: 10px; font-weight: 900; letter-spacing: .1em; color: #3a2403;
+    position: absolute; top: -4px; right: -4px;
+    width: 13px; height: 13px; border-radius: 50%;
     background: linear-gradient(180deg, #ffd34d, #f5a921);
-    border-radius: 999px; padding: 2px 7px;
+    border: 2px solid #0a0f24;
+    box-shadow: 0 1px 0 rgba(0,0,0,.45);
   }
   .aid-toggle[aria-pressed="false"] { opacity: .72; filter: grayscale(.5); }
   .aid-toggle[aria-pressed="false"] .state {
-    background: #232c5c; color: #8fa1d9;
+    background: #232c5c;
   }
   .aid-toggle[aria-pressed="false"] .aid-slash { display: block; }
   .aid-toggle .aid-slash { display: none; }
@@ -313,14 +319,7 @@
     .tut-highlight, #tutorial.nudge { animation: none; }
   }
 </style>
-<meta name="description" content="Marble Squared — tilt the slab, chase the goal. A depth puzzle in 25 levels.">
-<meta property="og:title" content="Marble Squared">
-<meta property="og:description" content="Tilt the slab. Chase the goal. 25 levels, three depths.">
-<meta property="og:image" content="https://marble-squared.vercel.app/og-image.png">
-<meta property="og:url" content="https://marble-squared.vercel.app/">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://marble-squared.vercel.app/">
-</head>
+<meta name="description" content="Marble Squared — tilt the slab, chase the goal. 30 levels, three depths."><meta property="og:title" content="Marble Squared"><meta property="og:description" content="Tilt the slab. Chase the goal."><meta property="og:image" content="https://marble-squared.vercel.app/og-image.png"><meta property="og:url" content="https://marble-squared.vercel.app/"><meta name="twitter:card" content="summary_large_image"><link rel="canonical" href="https://marble-squared.vercel.app/"></head>
 <body>
 <div id="app">
   <header id="hud">
@@ -340,27 +339,27 @@
     <div class="stage-chip" id="orientChip"><b>Face-on</b> · 1 × 5 × 5 slab</div>
     <div class="stage-chip" id="gravityChip">▼ gravity</div>
     <div id="aidToggles">
-    <button id="depthToggle" class="chunky aid-toggle" type="button" aria-pressed="true"
-      aria-label="Lane, marble and goal aids on: current slice volume, bottom grid, and marble and goal cells and drop lines shown. Tap to hide them. Block aids are the separate button below.">
+    <button id="depthToggle" class="chunky aid-toggle" type="button" aria-pressed="true" title="Lane aids"
+      aria-label="Lane, marble and goal aids on: current slice volume, bottom grid, and marble and goal cells and drop lines shown. Tap to hide them. Block aids are the separate button beside it.">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/>
         <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/>
         <line class="aid-slash" x1="4" y1="20" x2="20" y2="4"/>
       </svg>
-      <span>Lane aids</span><span class="state" id="depthState">ON</span>
+      <span class="state" aria-hidden="true"></span>
     </button>
-    <button id="blockToggle" class="chunky aid-toggle" type="button" aria-pressed="false"
-      aria-label="Block aids off: ghost blocks' drop lines and bottom cells hidden. Tap to show them. Same switch as Block depth aids in Settings.">
+    <button id="blockToggle" class="chunky aid-toggle" type="button" aria-pressed="false" title="Block aids"
+      aria-label="Block aids off: drop lines and bottom cells for ghost blocks and solid blocks in your current lane hidden. Tap to show them. Same switch as Block depth aids in Settings.">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="4" y="2.5" width="16" height="13" rx="3.5" stroke-dasharray="3.2 2.6"/>
         <line x1="12" y1="17.5" x2="12" y2="21.5" stroke-dasharray="1.8 1.8"/>
         <line class="aid-slash" x1="4" y1="20" x2="20" y2="4"/>
       </svg>
-      <span>Block aids</span><span class="state" id="blockState">OFF</span>
+      <span class="state" aria-hidden="true"></span>
     </button>
-    <button id="colorToggle" class="chunky aid-toggle" type="button" aria-pressed="false"
+    <button id="colorToggle" class="chunky aid-toggle" type="button" aria-pressed="false" title="Color depth"
       aria-label="Color depth off: slice volume ice-cyan and ghost blocks violet. Tap to color ghosts and your slice by depth order, front slice ice-cyan, then violet, pink, amber and coral toward the back. Same switch as Color depth in Settings.">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -369,7 +368,7 @@
         <rect x="11" y="2" width="12" height="11" rx="3" stroke="#f472b6"/>
         <line class="aid-slash" x1="4" y1="20" x2="20" y2="4" stroke="currentColor"/>
       </svg>
-      <span>Color depth</span><span class="state" id="colorState">OFF</span>
+      <span class="state" aria-hidden="true"></span>
     </button>
     </div>
     <div id="swipeHint">↔ Swipe the slab to tip it ↕</div>
@@ -430,9 +429,9 @@
   <h2>MARBLE <span class="sq">SQUARED</span></h2>
   <div class="tagline">One campaign, three depths: the slab gets thicker.
     Chapter 1 teaches the flip, Chapter 2 the lane-hop, Chapter 3 is the deep end.</div>
-  <div id="progressLine">★ 0/25 challenges met · 0/25 solved</div>
+  <div id="progressLine">★ 0/30 challenges met · 0/30 solved</div>
 
-  <h3>Campaign · 25 levels</h3>
+  <h3>Campaign · 30 levels</h3>
   <div id="levelList"></div>
 
   <h3>How to play</h3>
@@ -463,39 +462,41 @@
     whichever face is underneath. These <b>lane, marble &amp; goal aids</b> are on by default:
     tap the <b>eye · Lane aids</b> button on the board (or the same switch in Settings below)
     to hide the slice volume, bottom grid and marble/goal cells &amp; drop lines for a cleaner
-    board. Depth aids for the <b>other objects</b> — ghost blocks' drop lines and bottom
-    cells — are <b>off by default</b>; turn on the <b>Block aids</b> button under
-    Lane aids on the board (or <b>Block depth aids</b> in Settings below — same
-    switch) when a ghost's exact lane is hard to read. A third button, <b>Color depth</b>
+    board. Depth aids for the <b>blocks</b> — drop lines and bottom cells for
+    ghost blocks <b>and</b> for the solid blocks in your current lane — are
+    <b>off by default</b>; turn on the <b>Block aids</b> icon beside Lane aids
+    on the board (or <b>Block depth aids</b> in Settings below — same
+    switch) when a block's exact lane is hard to read. A third button, <b>Color depth</b>
     (also in Settings, off by default), colors the ghost blocks and your slice volume by
     <b>depth order, front to back</b> — the front slice stays ice-cyan, then violet, pink,
     amber and coral toward the back — and re-colors them as the slab turns, so the front
     row is always color 1, the second row color 2, and so on. Solid blocks stay violet
     and the goal stays green either way.</p>
-  <p class="how"><b>Chapter 1 · Depth 1 (levels 1–5).</b> The slab is one cell thick.
+  <p class="how"><b>Chapter 1 · Depth 1 (levels 1–10).</b> The slab is one cell thick.
     Its secret: <b>tip it over twice</b> and gravity reverses while the marble barely
     moves — the first tip points gravity through the slab's thin side, so nothing
     slides. That <b>flip</b> is the whole chapter.</p>
-  <p class="how"><b>Chapter 2 · Depth 2 (levels 6–15).</b> Two depth lanes — front
+  <p class="how"><b>Chapter 2 · Depth 2 (levels 11–20).</b> Two depth lanes — front
     and back, as the chip names them. Now a single tip has teeth: gravity points through the thickness
     and the marble <b>lane-hops</b> into the other lane. Every level needs lane-hops;
     most can't be solved without them at all.</p>
-  <p class="how"><b>Chapter 3 · Depth 4 (levels 16–25).</b> Four lanes, numbered
+  <p class="how"><b>Chapter 3 · Depth 4 (levels 21–30).</b> Four lanes, numbered
     1–4 on the chip, and one tip can slide the marble across two or three lanes
     at once. Ghost blocks stay <b>dashed</b> (violet, or their depth-order color with
     <b>Color depth</b> on) and <b>fade with lane
     distance</b>, so the adjacent lane (the one you can hop into next) reads loudest.
-    With <b>Block depth aids</b> on, adjacent ghosts also get a drop line to
-    their bottom-grid cell; farther ghosts keep a faint cell instead of a line.</p>
+    With <b>Block depth aids</b> on, solid blocks in your lane and adjacent
+    ghosts also get a drop line to their bottom-grid cell; farther ghosts
+    keep a faint cell instead of a line.</p>
   <p class="how">Every challenge number is the true minimum, proven by the solver.
     Meet it for a <b>★</b>. Progress, best scores and settings are saved on this
     device, and the game reopens where you left off.</p>
   <p class="how">Each chapter opens with a short tutorial on its first level —
-    <b>Level 1</b> (spin, tip, flip), <b>Level 6</b> (lanes &amp; the lane-hop) and
-    <b>Level 16</b> (four lanes, Color depth &amp; Block aids). Replay any of them:</p>
+    <b>Level 1</b> (spin, tip, flip), <b>Level 11</b> (lanes &amp; the lane-hop) and
+    <b>Level 21</b> (four lanes, Color depth &amp; Block aids). Replay any of them:</p>
   <button class="chunky tut-replay" type="button" data-tutorial="classic">▶ Tutorial · Ch. 1 · Depth 1 — Level 1</button>
-  <button class="chunky tut-replay" type="button" data-tutorial="thick">▶ Tutorial · Ch. 2 · Depth 2 — Level 6</button>
-  <button class="chunky tut-replay" type="button" data-tutorial="deep">▶ Tutorial · Ch. 3 · Depth 4 — Level 16</button>
+  <button class="chunky tut-replay" type="button" data-tutorial="thick">▶ Tutorial · Ch. 2 · Depth 2 — Level 11</button>
+  <button class="chunky tut-replay" type="button" data-tutorial="deep">▶ Tutorial · Ch. 3 · Depth 4 — Level 21</button>
 
   <h3>Settings</h3>
   <button class="set-row" type="button" role="switch" aria-checked="true" id="setMainAids">
@@ -506,7 +507,7 @@
   </button>
   <button class="set-row" type="button" role="switch" aria-checked="false" id="setObjectAids">
     <span class="set-meta">Block depth aids
-      <span class="set-sub">Ghost blocks' drop lines &amp; bottom cells — off by default, same as the Block aids button on the board</span>
+      <span class="set-sub">Drop lines &amp; bottom cells for ghost blocks and solid blocks in your current lane — off by default, same as the Block aids icon on the board</span>
     </span>
     <span class="switch" aria-hidden="true"></span>
   </button>
@@ -518,7 +519,7 @@
         <span class="depth-dot" style="color:#f472b6">●</span> 3rd
         <span class="depth-dot" style="color:#fbbf24">●</span> 4th
         <span class="depth-dot" style="color:#f87171">●</span> back —
-        off by default, same as the Color depth button on the board</span>
+        off by default, same as the Color depth icon on the board</span>
     </span>
     <span class="switch" aria-hidden="true"></span>
   </button>
@@ -535,10 +536,10 @@
 "use strict";
 /* ============================================================
    Marble Squared — the full game. One campaign, three chapters
-   by depth: Chapter 1 is 1 x 5 x 5 (5 levels, teaches spin / tip /
-   flip), Chapter 2 is 2 x 5 x 5 (10 levels, the lane-hop is the
-   core move), Chapter 3 is 4 x 5 x 5 (10 levels, depth slides
-   cross lanes). 25 levels, pars 2-6 / 4-12 / 5-14, a gradual
+   by depth, ten levels each: Chapter 1 is 1 x 5 x 5 (teaches
+   spin / tip / flip), Chapter 2 is 2 x 5 x 5 (the lane-hop is
+   the core move), Chapter 3 is 4 x 5 x 5 (depth slides cross
+   lanes). 30 levels, pars 2-10 / 4-12 / 5-14, a gradual
    staircase inside each chapter.
    - True 3D voxel grid: x,y in 0..4 (the square face), z in
      0..depth-1. Marble, walls and goal are cells. Physics,
@@ -558,7 +559,7 @@
    - Every par below is the true minimum, proven by BFS over
      (marble cell x 24 orientations, initial drop included).
      The same BFS runs in-page for hints, from the live position,
-     and selfCheckLevels() re-proves all 25 pars at startup.
+     and selfCheckLevels() re-proves all 30 pars at startup.
      New campaign levels were solver-selected offline: unique
      shortest line, depth slide required for par (unsolvable
      without one), 3-5 lane changes on the line, all four lanes
@@ -576,7 +577,7 @@
    - Progress, best/stars, settings, resume point and per-chapter
      tutorial seen flags persist on-device (localStorage, one
      versioned key). Chapter tutorials run on first entry to
-     Levels 1 / 6 / 16, skippable, replayable from the drawer.
+     Levels 1 / 11 / 21, skippable, replayable from the drawer.
    ============================================================ */
 var LEVELS_CLASSIC = [
   { name: "First Spin", tag: "gravity, sideways", par: 2,
@@ -598,7 +599,30 @@ var LEVELS_CLASSIC = [
   { name: "Thin Ice", tag: "one cell thick, no mercy", par: 6,
     start: [1,1,0], goal: [3,4,0],
     walls: [[0,1,0],[2,1,0],[3,1,0],[4,2,0],[2,3,0],[1,4,0],[2,4,0]],
-    direction: "Flip first, then spiral: left, down, right, up. Each wall is a floor waiting for its turn." }
+    direction: "Flip first, then spiral: left, down, right, up. Each wall is a floor waiting for its turn." },
+  /* Levels 6-10 were solver-generated for the 10/10/10 campaign:
+     pars 6-10, near-unique shortest lines (one or two), each
+     opening with the flip and zigzagging the thin slab. */
+  { name: "Second Skin", tag: "flip, then zigzag", par: 6,
+    start: [4,3,0], goal: [1,1,0],
+    walls: [[0,0,0],[3,0,0],[1,2,0],[3,2,0],[1,3,0],[0,4,0],[1,4,0],[3,4,0],[4,4,0]],
+    direction: "Flip to ride the right column up, zigzag left and down, then climb into the goal from below." },
+  { name: "The Staircase", tag: "seven turns, one staircase", par: 7,
+    start: [2,2,0], goal: [4,1,0],
+    walls: [[3,0,0],[1,1,0],[0,2,0],[1,2,0],[0,3,0],[4,3,0],[0,4,0]],
+    direction: "Flip up the middle column, then take the staircase down: left, down a step, right, down, and right into the goal." },
+  { name: "The Detour", tag: "eight turns around the wall", par: 8,
+    start: [0,1,0], goal: [3,1,0],
+    walls: [[1,1,0],[2,1,0],[4,1,0],[1,2,0],[2,2,0],[4,2,0],[2,4,0]],
+    direction: "The goal is three cells away and completely walled off. Flip up the left edge, cross the top, and drop down its column from above." },
+  { name: "Switchback", tag: "nine turns · switchbacks", par: 9,
+    start: [4,2,0], goal: [1,0,0],
+    walls: [[2,0,0],[4,0,0],[1,1,0],[3,1,0],[1,2,0],[3,2,0],[2,3,0],[0,4,0],[4,4,0]],
+    direction: "Switchback across the slab: flip up, left, up, left, down, left, down — then roll along the floor into the goal." },
+  { name: "One Cell Thick", tag: "ten turns · chapter finale", par: 10,
+    start: [0,1,0], goal: [3,0,0],
+    walls: [[1,0,0],[4,0,0],[1,1,0],[2,1,0],[2,2,0],[3,2,0],[0,3,0],[3,3,0],[1,4,0]],
+    direction: "The chapter finale: flip, then climb the staircase one cell at a time across the top, and drop down the far side onto the goal." }
 ];
 
 /* Chapter 2 levels (2 x 5 x 5), pars 4-12 staircase. The first
@@ -672,7 +696,7 @@ var LEVELS_DEEP = [
   { name: "The Deep End II", tag: "nine turns · all four lanes", par: 9,
     start: [2,1,3], goal: [3,3,1],
     walls: [[0,2,0],[0,2,2],[0,4,2],[1,1,3],[1,2,0],[1,2,3],[1,3,0],[1,3,1],[2,0,3],[2,2,0],[2,2,3],[2,3,1],[2,3,2],[2,3,3],[2,4,1],[3,0,1],[3,1,1],[4,1,1],[4,1,2],[4,3,0]],
-    direction: "Nine turns from lane 4 to a goal in lane 2, visiting every lane on the way. Far ghosts fade on purpose — read the adjacent lane loud, and turn on Block aids beside Lane aids if you want ghost drop lines and bottom cells." },
+    direction: "Nine turns from lane 4 to a goal in lane 2, visiting every lane on the way. Far ghosts fade on purpose — read the adjacent lane loud, and turn on Block aids beside Lane aids if you want block drop lines and bottom cells." },
   { name: "The Long Crossing", tag: "ten turns · five depth slides", par: 10,
     start: [3,0,2], goal: [1,0,2],
     walls: [[0,2,2],[0,3,0],[0,4,0],[0,4,1],[1,0,1],[1,2,2],[1,4,3],[2,0,2],[2,1,3],[3,0,1],[3,0,3],[3,1,2],[3,1,3],[3,2,3],[3,3,2],[3,3,3],[3,4,2],[3,4,3],[4,0,1],[4,1,1],[4,1,2],[4,2,2]],
@@ -699,17 +723,19 @@ var LEVELS_DEEP = [
    in the campaign; everything else (physics, solver, rendering,
    input) is shared. DIM / LEVELS are the live chapter's values,
    swapped by switchChapter(). offset = levels before this
-   chapter, so HUD/drawer numbers run 1-25 across the campaign. */
+   chapter, so HUD/drawer numbers run 1-30 across the campaign. */
 var CHAPTERS = {
   classic: { id: "classic", num: 1, label: "Classic", depth: 1, offset: 0,
              dims: [5, 5, 1], levels: LEVELS_CLASSIC },
-  thick:   { id: "thick",   num: 2, label: "2-Thick", depth: 2, offset: 5,
+  thick:   { id: "thick",   num: 2, label: "2-Thick", depth: 2, offset: 10,
              dims: [5, 5, 2], levels: LEVELS_THICK },
-  deep:    { id: "deep",    num: 3, label: "4-Deep",  depth: 4, offset: 15,
+  deep:    { id: "deep",    num: 3, label: "4-Deep",  depth: 4, offset: 20,
              dims: [5, 5, 4], levels: LEVELS_DEEP }
 };
 var CHAPTER_ORDER = ["classic", "thick", "deep"];
-var TOTAL_LEVELS = 25;
+var TOTAL_LEVELS = CHAPTER_ORDER.reduce(function (n, id) {
+  return n + CHAPTERS[id].levels.length;
+}, 0); /* 30: ten per chapter */
 var chapterId = "classic"; /* campaign starts at Depth 1 (resume may move it) */
 var CHAPTER = CHAPTERS[chapterId];
 var DIM = CHAPTER.dims;
@@ -817,7 +843,7 @@ var dust = [], confetti = [], trail = [];
 /* Three independent depth-aid toggles, all kept across levels,
    chapters and sessions: mainAids (current lane volume, bottom
    grid, marble + goal cells/drop lines) defaults ON; objectAids
-   (ghost blocks' drop lines + bottom cells) defaults OFF;
+   (block drop lines + bottom cells, ghost and solid) defaults OFF;
    colorDepth (ghosts + slice volume tinted by front-to-back depth
    order instead of violet/ice-cyan) defaults OFF. */
 var settings = { sound: true, haptics: true, mainAids: true,
@@ -826,13 +852,18 @@ var settings = { sound: true, haptics: true, mainAids: true,
    outline, distance fade, and (with Block depth aids on) a drop
    line to the violet bottom cell — adjacent lane only at depth 4. */
 /* ---------------- Persistence (on-device) ----------------
+   Progress is keyed by chapter + index within the chapter, never
+   by global level number, so appending levels to Chapter 1 (the
+   25 -> 30 expansion) renumbers Chapters 2/3 on screen while
+   every saved best/star and the resume point keep pointing at
+   the same level they were earned on.
    One versioned localStorage key: best/stars per level, settings,
    resume point (chapter + level + settled board state) and whether
    the tutorial has been seen. Every read is validated field by
    field — a corrupt or stale save falls back to defaults instead
    of breaking the game — and every write is best-effort. */
 var SAVE_KEY = "marble-squared-v1";
-/* One seen flag per chapter tutorial (Levels 1 / 6 / 16). Saves
+/* One seen flag per chapter tutorial (Levels 1 / 11 / 21). Saves
    from before chapter tutorials carry a single tutorialSeen flag;
    that migrates to Chapter 1 seen, so returning players still get
    the Depth 2 and Depth 4 intros on first entry. */
@@ -925,7 +956,7 @@ var reducedMotion = window.matchMedia &&
 var ROT_MS = reducedMotion ? 50 : 380;
 var SLIDE_MS = reducedMotion ? 14 : 88; /* per cell */
 
-/* Regression guard: all 25 levels must still solve in exactly par from
+/* Regression guard: all 30 levels must still solve in exactly par from
    its opening drop. Runs once at startup; a broken level edit warns
    in the console instead of silently shipping an impossible par. */
 function selfCheckLevels() {
@@ -1527,10 +1558,12 @@ function drawGoal(at, near, now) {
    passes around the blocks: "back" paints the back face, the
    viewer-facing side walls (segmented into cells, so the lane's
    thickness and length read at a glance) and the four connecting
-   edges; "front" paints the front face's soft fill over the
-   blocks and a layered glow outline — no grid lines inside the
-   volume — so the solid blocks and
-   marble read as inside the volume. Side-wall alpha follows how
+   edges; "front" paints the front face's soft fill and a layered
+   glow outline — no grid lines inside the volume. Both passes
+   run under the painter pass, so the marble and goal (and the
+   blocks) sit in front of the tint and pop as the heroes; the
+   volume reads as the glowing slice behind them, framed by its
+   outline, not as glass dimming them. Side-wall alpha follows how
    much the wall faces the viewer, so walls fade in/out smoothly
    through a rotation instead of popping. strength is hiScale:
    full at rest, dimmed through a tip, faded in on the new slice. */
@@ -1587,12 +1620,12 @@ function drawLaneVolume(disp, ext, laneC, rgb, strength, phase) {
     });
     ctx.lineCap = "butt";
   } else {
-    /* front face over the blocks: soft fill and layered glow
-       edge only — no grid lines inside the volume (tried; they
-       competed with the bottom grid and made depth busier, not
-       clearer). Painted over the blocks like glass in front of
-       them, and it fades with strength through a tip exactly
-       like the rest of the volume. */
+    /* front face: soft fill and layered glow edge only — no
+       grid lines inside the volume (tried; they competed with
+       the bottom grid and made depth busier, not clearer).
+       Painted under the blocks/marble/goal so the heroes pop
+       in front of the tint, and it fades with strength through
+       a tip exactly like the rest of the volume. */
     var pts = facePts(2, 1);
     poly(pts, rgbCss(rgb, 0.07 * strength), null);
     poly(pts, null, rgbCss(rgb, 0.16 * strength),
@@ -1760,25 +1793,33 @@ function draw(now) {
     marbleAC = bottomCellCenter(ext, marbleView);
     goalAC = bottomCellCenter(ext, viewCoords(LEVEL.goal, disp.basis));
   }
-  /* Ghost A anchors: every block outside the marble's slice, with its
-     violet tint and bottom cell. Its alpha follows the bottom face
-     through a tip (dim as the old bottom turns away, fade in on
-     new one). These are the object aids: shown only when Block
-     depth aids are on (off by default), independent of the lane/
-     marble/goal aids; the tinted dashed ghost itself always stays. */
-  var ghostBottomAlpha = bottomGridAlpha(now, disp);
-  var ghostItems = [];
+  /* Block-aid anchors: every block, ghost or solid. Ghosts (other
+     slices) get their tint and distance fade; solid blocks in the
+     marble's current lane get a line and cell too — same reading,
+     so the whole board's lanes are legible at once, not just the
+     ghosts'. Solid tint is pale violet (or its depth-order color)
+     so the dashed line reads over the violet block itself. Alpha
+     follows the bottom face through a tip (dim as the old bottom
+     turns away, fade in on the new one); a block crossing between
+     solid and ghost mid-rotation keeps its line throughout, since
+     alpha never dips with solidity. These are the object aids:
+     shown only when Block depth aids are on (off by default),
+     independent of the lane/marble/goal aids; the tinted dashed
+     ghost itself always stays. */
+  var blockBottomAlpha = bottomGridAlpha(now, disp);
+  var blockAidItems = [];
   if (settings.objectAids) {
     LEVEL.walls.forEach(function (w) {
       var near = nearFactor(w, disp, laneC, target);
-      var ghostAlpha = 1 - solidity(near);
-      if (ghostAlpha <= 0.02) return;
+      var solid = solidity(near);
       var centerView = viewCoords(w, disp.basis);
       var dist = sliceDistance(w, disp, laneC, target);
-      ghostItems.push({
-        at: project(w, disp), ghostAlpha: ghostAlpha,
+      var tint = ghostTint(w, disp, target);
+      if (!settings.colorDepth && solid > 0.5) tint = [205, 190, 255];
+      blockAidItems.push({
+        at: project(w, disp),
         ac: bottomCellCenter(ext, centerView),
-        tint: ghostTint(w, disp, target),
+        tint: tint, solid: solid,
         dist: dist, fade: ghostFade(dist)
       });
     });
@@ -1870,16 +1911,23 @@ function draw(now) {
     drawBottomGrid(disp, ext, marbleAC, goalAC, bottomAlpha);
   }
 
-  /* A: each ghost's violet bottom cell, on the
-     bottom face under the blocks (with the marble/goal cells). */
-  ghostItems.forEach(function (g) {
-    var a = ghostBottomAlpha * g.ghostAlpha * g.fade;
+  /* A: each block's bottom cell (ghost or solid current-lane), on
+     the bottom face under the blocks (with the marble/goal cells). */
+  blockAidItems.forEach(function (g) {
+    var a = blockBottomAlpha * g.fade;
     poly([bottomPoint(disp, ext, g.ac[0] - 0.5, g.ac[1] - 0.5),
           bottomPoint(disp, ext, g.ac[0] + 0.5, g.ac[1] - 0.5),
           bottomPoint(disp, ext, g.ac[0] + 0.5, g.ac[1] + 0.5),
           bottomPoint(disp, ext, g.ac[0] - 0.5, g.ac[1] + 0.5)],
          rgbCss(g.tint, 0.2 * a), rgbCss(g.tint, 0.7 * a), 2);
   });
+
+  /* Lane volume, front pass: soft fill + glow outline under the
+     painter pass, so the marble and goal draw in front of the
+     tint and pop — the ball is never behind the grid highlight.
+     Solid blocks still read as inside the slice from the back
+     pass, the outline frame and their solid violet. */
+  if (settings.mainAids) drawLaneVolume(disp, ext, laneC, laneRgb, hiScale, "front");
 
   /* One painter pass back-to-front: shadows, blocks and the goal,
      all sorted by depth. Solid = the
@@ -1912,11 +1960,6 @@ function draw(now) {
     else drawBlock(item.at, item.near, item.cell, item.centerView, disp, target, item.fade);
   });
 
-  /* Lane volume, front pass over the blocks: soft fill + glow
-     outline, so solid blocks and the marble read as inside the
-     glowing slab and ghost blocks as outside it. */
-  if (settings.mainAids) drawLaneVolume(disp, ext, laneC, laneRgb, hiScale, "front");
-
   /* Slab wireframe over the blocks: front rectangle, back rectangle
      peeking up-right, and the four depth connectors. Always faint
      structure now — the volume owns the highlight, so no flat
@@ -1935,15 +1978,16 @@ function draw(now) {
   poly(backPts, null, backColor, 1.2);
   poly(frontPts, null, frontColor, 1.2);
 
-  /* A: ghost drop lines over the slab, under the marble/goal lines,
-     landing in their violet bottom cells. */
-  ghostItems.forEach(function (g) {
+  /* A: block drop lines over the slab, under the marble/goal lines,
+     landing in their bottom cells — solid current-lane blocks
+     (dist 0) and adjacent ghosts alike. */
+  blockAidItems.forEach(function (g) {
     /* At depth 4 only adjacent-lane ghosts get a drop line;
        farther ghosts keep their faint bottom cell instead of
        adding another line to the spaghetti. */
     if (g.dist > 1.05) return;
     drawDropLine(g.at, bottomPoint(disp, ext, g.ac[0], g.ac[1]),
-                 rgbCss(g.tint, 0.55 * ghostBottomAlpha * g.ghostAlpha * g.fade), 0.8);
+                 rgbCss(g.tint, 0.55 * blockBottomAlpha * g.fade), 0.8);
   });
   if (settings.mainAids) {
     drawDropLine(project(LEVEL.goal, disp),
@@ -2352,7 +2396,7 @@ function finishWin() {
       ? "<br>Chapter " + CHAPTER.num + " complete! Next: <b>Chapter " +
         nextChapter.num + " · Depth " + nextChapter.depth + "</b> — the slab gets thicker."
       : lastInChapter
-      ? "<br>That was the bottom of the slab — <b>all 25 levels</b>. Chase the ★ on every challenge."
+      ? "<br>That was the bottom of the slab — <b>all " + TOTAL_LEVELS + " levels</b>. Chase the ★ on every challenge."
       : "");
   nextBtn.textContent = nextChapter
     ? "Chapter " + nextChapter.num + " ▶"
@@ -2492,12 +2536,13 @@ scrim.addEventListener("click", closeDrawer);
    - main aids (default ON): current slice volume, bottom grid,
      marble + goal bottom cells and drop lines. Two faces kept in
      sync — the eye button on the stage and its Settings switch.
-   - object aids (default OFF): ghost blocks' drop lines and bottom
-     cells (ghost style A). Likewise two synced faces — the Block
-     aids button under Lane aids on the stage, and Settings.
+   - object aids (default OFF): drop lines and bottom cells for
+     ghost blocks and solid current-lane blocks (ghost style A).
+     Likewise two synced faces — the Block aids icon beside Lane
+     aids on the stage, and Settings.
    - color depth (default OFF): ghosts + slice volume tinted by
-     front-to-back depth order. Color depth button on the stage
-     under Block aids, and Settings.
+     front-to-back depth order. Color depth icon on the stage
+     beside Block aids, and Settings.
    No toggle touches another. */
 function setMainAids(on) {
   settings.mainAids = !!on;
@@ -2505,10 +2550,8 @@ function setMainAids(on) {
   var btn = document.getElementById("depthToggle");
   btn.setAttribute("aria-pressed", String(settings.mainAids));
   btn.setAttribute("aria-label", settings.mainAids
-    ? "Lane, marble and goal aids on: current slice volume, bottom grid, and marble and goal cells and drop lines shown. Tap to hide them. Block aids are the separate button below."
-    : "Lane, marble and goal aids off: current slice volume, bottom grid, and marble and goal cells and drop lines hidden. Tap to show them. Block aids are the separate button below.");
-  document.getElementById("depthState").textContent =
-    settings.mainAids ? "ON" : "OFF";
+    ? "Lane, marble and goal aids on: current slice volume, bottom grid, and marble and goal cells and drop lines shown. Tap to hide them. Block aids are the separate button beside it."
+    : "Lane, marble and goal aids off: current slice volume, bottom grid, and marble and goal cells and drop lines hidden. Tap to show them. Block aids are the separate button beside it.");
   document.getElementById("setMainAids")
     .setAttribute("aria-checked", String(settings.mainAids));
 }
@@ -2518,10 +2561,8 @@ function setObjectAids(on) {
   var btn = document.getElementById("blockToggle");
   btn.setAttribute("aria-pressed", String(settings.objectAids));
   btn.setAttribute("aria-label", settings.objectAids
-    ? "Block aids on: ghost blocks' drop lines and bottom cells shown. Tap to hide them. Same switch as Block depth aids in Settings."
-    : "Block aids off: ghost blocks' drop lines and bottom cells hidden. Tap to show them. Same switch as Block depth aids in Settings.");
-  document.getElementById("blockState").textContent =
-    settings.objectAids ? "ON" : "OFF";
+    ? "Block aids on: drop lines and bottom cells for ghost blocks and solid blocks in your current lane shown. Tap to hide them. Same switch as Block depth aids in Settings."
+    : "Block aids off: drop lines and bottom cells for ghost blocks and solid blocks in your current lane hidden. Tap to show them. Same switch as Block depth aids in Settings.");
   document.getElementById("setObjectAids")
     .setAttribute("aria-checked", String(settings.objectAids));
 }
@@ -2533,8 +2574,6 @@ function setColorDepth(on) {
   btn.setAttribute("aria-label", settings.colorDepth
     ? "Color depth on: ghost blocks and your slice colored by depth order, front slice ice-cyan, then violet, pink, amber and coral toward the back, updating as the slab turns. Tap to return to ice-cyan volume and violet ghosts. Same switch as Color depth in Settings."
     : "Color depth off: slice volume ice-cyan and ghost blocks violet. Tap to color ghosts and your slice by depth order, front slice ice-cyan, then violet, pink, amber and coral toward the back. Same switch as Color depth in Settings.");
-  document.getElementById("colorState").textContent =
-    settings.colorDepth ? "ON" : "OFF";
   document.getElementById("setColorDepth")
     .setAttribute("aria-checked", String(settings.colorDepth));
 }
@@ -2674,7 +2713,7 @@ function switchChapter(id, idx) {
 
 /* ---------------- Chapter tutorials ----------------
    One short tutorial per chapter, on the chapter's first level
-   (Levels 1 / 6 / 16), teaching only what that chapter introduces:
+   (Levels 1 / 11 / 21), teaching only what that chapter introduces:
    - Ch. 1 · Depth 1: goal, spin, tip/swipe/flip, Challenge turns.
    - Ch. 2 · Depth 2: lanes, solid vs ghost, lane-hop, slice
      volume + bottom grid, goal ring.
@@ -2759,9 +2798,10 @@ var CHAPTER_TUTORIALS = {
         "amber — and re-colors as the slab turns. Off by default; leave it on " +
         "if it helps." },
     { glyph: "⌖", title: "Block aids", dom: ["blockToggle"],
-      tryText: "👆 Try it: tap Block aids to see ghost drop lines",
+      tryText: "👆 Try it: tap Block aids to see block drop lines",
       text: "<b>Block aids</b> add a <b>drop line and bottom cell</b> for ghost " +
-        "blocks, so you can read a ghost's exact lane. At depth 4 only " +
+        "blocks and for the solid blocks in your current lane, so you can " +
+        "read every block's exact lane. At depth 4 only " +
         "<b>adjacent-lane</b> ghosts get a line — farther ones keep a faint " +
         "cell, so the board never turns to spaghetti. Off by default." }
   ]
@@ -2922,7 +2962,7 @@ document.querySelectorAll(".tut-replay").forEach(function (btn) {
 /* ---------------- Init ----------------
    Apply saved settings and resume where the player left off (or
    start the campaign at Chapter 1). loadLevel() opens the chapter
-   tutorial itself on first entry to Levels 1 / 6 / 16. */
+   tutorial itself on first entry to Levels 1 / 11 / 21. */
 selfCheckLevels();
 setMainAids(settings.mainAids);
 setObjectAids(settings.objectAids);
