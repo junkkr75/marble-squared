@@ -58,6 +58,12 @@
     text-shadow: 0 2px 0 rgba(0,0,0,.45);
   }
   #levelTitle .lv { color: #f5b921; }
+  @media (max-width: 640px) {
+    /* Phone HUD has no room for the level name beside the menu and
+       moves pill — hide it rather than truncate to "BACK AND FO…".
+       The name still shows in the drawer and on the win card. */
+    #levelTitle .lv-name { display: none; }
+  }
   #challengeLine { font-size: 12.5px; font-weight: 800; color: #a9b8e8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #challengeLine b { color: #ffd34d; }
   #movesPill {
@@ -79,7 +85,6 @@
   }
   #orientChip { top: 8px; right: 12px; }
   #orientChip b { color: #ffd34d; }
-  #gravityChip { left: 12px; bottom: 8px; }
   /* Aid toggles: one compact row of icon buttons at the top-left
      of the stage (eye = Lane aids, dashed block = Block aids,
      layers = Color depth), so they never cover the board the way
@@ -110,6 +115,17 @@
   .set-row .set-sub {
     display: block; font-size: 12px; font-weight: 700; line-height: 1.35; color: #a9b8e8;
   }
+  /* Small label toast: names an aid toggle when tapped (the stage
+     buttons are icon-only), and confirms a copied share score. */
+  #aidToast {
+    position: absolute; left: 50%; top: 62px; transform: translateX(-50%) translateY(-6px);
+    z-index: 9; pointer-events: none; white-space: nowrap;
+    font-size: 13.5px; font-weight: 900; color: #fff7e0;
+    background: rgba(13,19,48,.88); border: 1.5px solid rgba(245,185,33,.65);
+    border-radius: 999px; padding: 7px 16px;
+    opacity: 0; transition: opacity .22s ease, transform .22s ease;
+  }
+  #aidToast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   #swipeHint {
     position: absolute; left: 50%; bottom: 54px; transform: translateX(-50%); z-index: 3;
     pointer-events: none; white-space: nowrap;
@@ -151,7 +167,7 @@
   #winText { font-size: 15px; font-weight: 800; color: #cdd9ff; line-height: 1.5; }
   #winText b { color: #ffd34d; }
   .win-btns { display: flex; gap: 10px; margin-top: 16px; }
-  .win-btns .chunky { flex: 1 1 0; font-size: 16px; min-height: 52px; border-radius: 16px; }
+  .win-btns .chunky { flex: 1 1 0; font-size: 16px; min-height: 52px; border-radius: 16px; white-space: nowrap; padding: 6px 4px; }
   /* ---------- Controls ---------- */
   #controls { max-width: 760px; width: 100%; margin: 0 auto; padding: 4px 12px 12px; }
   .ctl-row { display: flex; gap: 8px; align-items: stretch; }
@@ -232,8 +248,8 @@
   .set-row[aria-checked="true"] .switch::after { transform: translateX(22px); background: linear-gradient(180deg, #fff7e0, #ffd34d); }
   #closeDrawer { width: 100%; margin-top: 18px; font-size: 15px; min-height: 50px; }
   @media (max-width: 640px) {
-    /* aid toggle stack + orient chip don't fit side by side at the
-       top: chip moves to the empty bottom-right, opposite gravity */
+    /* aid toggle row + orient chip don't fit side by side at the
+       top on phones: chip moves to the empty bottom-right */
     #orientChip { top: auto; bottom: 8px; }
   }
   @media (min-width: 900px) {
@@ -331,8 +347,7 @@
 
   <main id="stage">
     <canvas id="game" aria-label="Marble Squared game board. Swipe or drag to tip the slab, use the buttons below to spin and tip."></canvas>
-    <div class="stage-chip" id="orientChip"><b>Face-on</b> · 1 × 5 × 5 slab</div>
-    <div class="stage-chip" id="gravityChip">▼ gravity</div>
+    <div class="stage-chip" id="orientChip"><b>Front view</b></div>
     <div id="aidToggles">
     <button id="depthToggle" class="chunky aid-toggle" type="button" aria-pressed="true" title="Lane aids"
       aria-label="Lane, marble and goal aids on: current slice volume, bottom grid, and marble and goal cells and drop lines shown. Tap to hide them. Block aids are the separate button beside it.">
@@ -364,6 +379,7 @@
     </button>
     </div>
     <div id="swipeHint">↔ Swipe the slab to tip it ↕</div>
+    <div id="aidToast" aria-live="polite"></div>
 
     <section id="tutorial" hidden aria-live="polite" aria-label="How to play tutorial">
       <div id="tutStep">STEP 1 OF 5</div>
@@ -394,6 +410,7 @@
       <div id="winText"></div>
       <div class="win-btns">
         <button id="replayBtn" class="chunky" type="button">↺ Replay</button>
+        <button id="shareBtn" class="chunky" type="button">Share</button>
         <button id="nextBtn" class="chunky gold" type="button">Next ▶</button>
       </div>
     </section>
@@ -430,56 +447,41 @@
   <p class="how">Roll the <b>orange marble</b> into the <b>green goal</b>. Gravity always pulls
     <b>down the screen</b> — you rotate the slab, and the marble slides until a wall or the edge stops it.
     Touching the goal wins; you don't need to stop on it.</p>
-  <p class="how"><b>Spin ⟲ ⟳</b> turns the slab in its plane, swinging gravity sideways.
-    <b>Tip ◀ ▲ ▼ ▶</b> (or swipe / drag / arrow keys) pulls the slab that way — the front face follows
-    your finger, and the slab goes <b>edge-on</b>, a thin profile.</p>
-  <p class="how">Depth is drawn, not hidden: the front lane sits down-left, the back lane
-    visibly <b>up-right</b> behind it, and the marble's current <b>slice</b> lights up as a
-    <b>translucent 3D volume</b> — a glowing glass slab one cell thick, with front and back
-    faces and walls connecting them. By default the volume is always <b>ice-cyan</b>, in every
-    orientation and at every depth — color means "your slice", nothing more. Face-on,
-    that slice is your depth lane; tip sideways and it becomes a <b>column or row
-    plane</b> spanning every lane, so the same cyan box just gets wider. Which lane
-    you're in reads from the volume's position, the chip above the board and the
-    bottom grid. Either way, <b>solid violet blocks</b>
-    are in your slice and can stop you; <b>dashed ghost blocks</b> (violet by default) are in
-    another slice — the marble rolls right through them. The goal is always a
-    <b>solid green disc</b> with a <b>green ring</b>: <b>solid</b> when it shares
-    your slice, <b>dashed</b> when it lives in another one.</p>
-  <p class="how">The slab's own <b>bottom face</b> carries a slate <b>bottom grid</b> — graph
-    paper for depth, drawn on the board itself, not floating under it. Each <b>row is a depth
-    lane</b> and each column a position along the slab. Dashed drop lines land on the marble's
-    <b>orange bottom cell</b> and the goal's <b>green bottom cell</b>, so you can read off lane
-    and column even when the goal hides behind a block. It turns with the slab and re-forms on
-    whichever face is underneath. These <b>lane, marble &amp; goal aids</b> are on by default:
-    tap the <b>eye · Lane aids</b> button on the board (or the same switch in Settings below)
-    to hide the slice volume, bottom grid and marble/goal cells &amp; drop lines for a cleaner
-    board. Depth aids for the <b>blocks</b> — drop lines and bottom cells for
-    ghost blocks <b>and</b> for the solid blocks in your current lane — are
-    <b>off by default</b>; turn on the <b>Block aids</b> icon beside Lane aids
-    on the board (or <b>Block depth aids</b> in Settings below — same
-    switch) when a block's exact lane is hard to read. A third button, <b>Color depth</b>
-    (also in Settings, off by default), colors the ghost blocks and your slice volume by
-    <b>depth order, front to back</b> — the front slice stays ice-cyan, then violet, pink,
-    amber and coral toward the back — and re-colors them as the slab turns, so the front
-    row is always color 1, the second row color 2, and so on. Solid blocks stay violet
-    and the goal stays green either way.</p>
+  <p class="how"><b>Spin ⟲ ⟳</b> turns the board. Gravity pulls sideways.
+    <b>Tip ◀ ▲ ▼ ▶</b> — or swipe the board — turns it <b>sideways</b>.
+    You see its thin edge.</p>
+  <p class="how">A <b>lane</b> is one layer of the board, front to back.
+    The front lane sits down-left. The back lane sits <b>up-right</b> behind it.
+    The <b>glowing box</b> shows your lane. It is always <b>light blue</b>.
+    In <b>front view</b> the box wraps one lane. In <b>side view</b> it spans
+    every lane. The label above the board names your lane too.
+    <b>Solid blocks</b> are in your lane. They stop you.
+    <b>Ghost blocks</b> are in other lanes. They look dashed.
+    You roll through them. A <b>solid ring</b> means the goal is in your lane.
+    A <b>dashed ring</b> means it is not.</p>
+  <p class="how">The bottom of the board has a <b>grid</b>. Each row is one lane.
+    <b>Orange</b> marks the marble. <b>Green</b> marks the goal.
+    Lines drop from the marble and goal to their marks.
+    Tap the <b>eye</b> button to hide or show these aids.
+    <b>Block aids</b> draw a line under each block too.
+    The line shows which lane the block is in.
+    They turn <b>on by themselves in Chapter 2</b>.
+    Tap the <b>Block aids</b> button to turn them off or on.
+    <b>Color depth</b> colors each lane, front to back:
+    light blue, violet, pink, then orange.
+    Colors move when the board turns. It is off by default.</p>
   <p class="how"><b>Chapter 1 · Depth 1 (levels 1–10).</b> The slab is one cell thick.
     Its secret: <b>tip it over twice</b> and gravity reverses while the marble barely
     moves — the first tip points gravity through the slab's thin side, so nothing
     slides. That <b>flip</b> is the whole chapter.</p>
-  <p class="how"><b>Chapter 2 · Depth 2 (levels 11–20).</b> Two depth lanes — front
-    and back, as the chip names them. Now a single tip has teeth: gravity points through the thickness
-    and the marble <b>lane-hops</b> into the other lane. Every level needs lane-hops;
-    most can't be solved without them at all.</p>
-  <p class="how"><b>Chapter 3 · Depth 4 (levels 21–30).</b> Four lanes, numbered
-    1–4 on the chip, and one tip can slide the marble across two or three lanes
-    at once. Ghost blocks stay <b>dashed</b> (violet, or their depth-order color with
-    <b>Color depth</b> on) and <b>fade with lane
-    distance</b>, so the adjacent lane (the one you can hop into next) reads loudest.
-    With <b>Block depth aids</b> on, solid blocks in your lane and adjacent
-    ghosts also get a drop line to their bottom-grid cell; farther ghosts
-    keep a faint cell instead of a line.</p>
+  <p class="how"><b>Chapter 2 · Depth 2 (levels 11–20).</b> Two lanes: front and back.
+    The label names your lane. Tip the board and gravity pulls through it.
+    The marble moves to the other lane. Every level needs this.</p>
+  <p class="how"><b>Chapter 3 · Depth 4 (levels 21–30).</b> Four lanes.
+    The label shows your lane number. One tip can cross two or three lanes.
+    Near ghosts look <b>bright</b>. Far ghosts look <b>faint</b>.
+    Block aids draw lines for blocks in your lane and the next lane.
+    Far blocks get a faint mark instead.</p>
   <p class="how">Every challenge number is the true minimum, proven by the solver.
     Meet it for a <b>★</b>. Progress, best scores and settings are saved on this
     device, and the game reopens where you left off.</p>
@@ -493,13 +495,13 @@
   <h3>Settings</h3>
   <button class="set-row" type="button" role="switch" aria-checked="true" id="setMainAids">
     <span class="set-meta">Lane, marble &amp; goal aids
-      <span class="set-sub">Current slice volume, bottom grid, marble + goal cells &amp; drop lines — on by default, same as the eye button on the board</span>
+      <span class="set-sub">Glowing lane box, bottom grid, marble + goal marks &amp; lines — on by default, same as the eye button on the board</span>
     </span>
     <span class="switch" aria-hidden="true"></span>
   </button>
   <button class="set-row" type="button" role="switch" aria-checked="false" id="setObjectAids">
     <span class="set-meta">Block depth aids
-      <span class="set-sub">Drop lines &amp; bottom cells for ghost blocks and solid blocks in your current lane — off by default, same as the Block aids icon on the board</span>
+      <span class="set-sub">Drop lines &amp; bottom cells for ghost blocks and solid blocks in your current lane — on from Chapter 2, same as the Block aids icon on the board</span>
     </span>
     <span class="switch" aria-hidden="true"></span>
   </button>
@@ -591,18 +593,18 @@ var LEVELS_CLASSIC = [
   { name: "Thin Ice", tag: "one cell thick, no mercy", par: 6,
     start: [1,1,0], goal: [3,4,0],
     walls: [[0,1,0],[2,1,0],[3,1,0],[4,2,0],[2,3,0],[1,4,0],[2,4,0]],
-    direction: "Flip first, then spiral: left, down, right, up. Each wall is a floor waiting for its turn." },
+    direction: "Flip first, then spiral around the rim. Each wall is a floor waiting for its turn." },
   /* Levels 6-10 were solver-generated for the 10/10/10 campaign:
      pars 6-10, near-unique shortest lines (one or two), each
      opening with the flip and zigzagging the thin slab. */
   { name: "Second Skin", tag: "flip, then zigzag", par: 6,
     start: [4,3,0], goal: [1,1,0],
     walls: [[0,0,0],[3,0,0],[1,2,0],[3,2,0],[1,3,0],[0,4,0],[1,4,0],[3,4,0],[4,4,0]],
-    direction: "Flip to ride the right column up, zigzag left and down, then climb into the goal from below." },
+    direction: "Ride a column up, zigzag across the slab, then climb into the goal from below." },
   { name: "The Staircase", tag: "seven turns, one staircase", par: 7,
     start: [2,2,0], goal: [4,1,0],
     walls: [[3,0,0],[1,1,0],[0,2,0],[1,2,0],[0,3,0],[4,3,0],[0,4,0]],
-    direction: "Flip up the middle column, then take the staircase down: left, down a step, right, down, and right into the goal." },
+    direction: "Climb the middle column, then walk the staircase down into the goal, one step at a time." },
   { name: "The Detour", tag: "eight turns around the wall", par: 8,
     start: [0,1,0], goal: [3,1,0],
     walls: [[1,1,0],[2,1,0],[4,1,0],[1,2,0],[2,2,0],[4,2,0],[2,4,0]],
@@ -610,7 +612,7 @@ var LEVELS_CLASSIC = [
   { name: "Switchback", tag: "nine turns · switchbacks", par: 9,
     start: [4,2,0], goal: [1,0,0],
     walls: [[2,0,0],[4,0,0],[1,1,0],[3,1,0],[1,2,0],[3,2,0],[2,3,0],[0,4,0],[4,4,0]],
-    direction: "Switchback across the slab: flip up, left, up, left, down, left, down — then roll along the floor into the goal." },
+    direction: "Switchback across the slab, flipping gravity at every turn, then roll along the floor into the goal." },
   { name: "One Cell Thick", tag: "ten turns · chapter finale", par: 10,
     start: [0,1,0], goal: [3,0,0],
     walls: [[1,0,0],[4,0,0],[1,1,0],[2,1,0],[2,2,0],[3,2,0],[0,3,0],[3,3,0],[1,4,0]],
@@ -625,7 +627,7 @@ var LEVELS_THICK = [
   { name: "Two Lanes", tag: "tip once, change lanes", par: 4,
     start: [3,0,0], goal: [0,3,0],
     walls: [[2,0,0],[2,1,0],[1,2,0],[4,2,0],[1,3,0],[3,3,0],[4,4,0],[1,1,1],[2,1,1],[3,1,1]],
-    direction: "One tip toward you and gravity points through the slab — the marble slides into the other depth lane. Hop lanes, spin twice to hop back further along, then tip up the goal column." },
+    direction: "One tip toward you and gravity points through the slab — the marble slides into the other lane. Hop lanes to get around, then approach the goal column from the far side." },
   { name: "No Way Through", tag: "the goal lives in the other lane", par: 6,
     start: [3,4,0], goal: [1,0,1],
     walls: [[1,0,0],[3,0,0],[0,1,0],[2,2,0],[0,3,0],[2,3,0],[3,3,0],[3,0,1],[2,1,1],[0,2,1],[1,3,1],[2,4,1]],
@@ -637,7 +639,7 @@ var LEVELS_THICK = [
   { name: "Crosscurrent", tag: "eight turns · four hops", par: 8,
     start: [4,1,1], goal: [3,1,1],
     walls: [[0,4,0],[1,2,0],[1,3,0],[2,0,1],[2,3,1],[2,4,1],[3,0,1],[3,3,1],[3,4,1],[4,4,1]],
-    direction: "Hop first with Tip ▲, then spin the long way round. Four of the eight turns change lanes — the goal only opens from the other side." },
+    direction: "Hop lanes first, then take the long way round. Half the turns change lanes — the goal only opens from the other side." },
   { name: "Five Hops", tag: "nine turns, five lane changes", par: 9,
     start: [0,3,0], goal: [1,1,1],
     walls: [[1,0,0],[2,1,0],[3,1,0],[1,4,0],[2,4,0],[4,4,0],[2,1,1],[1,2,1],[0,3,1]],
@@ -645,23 +647,23 @@ var LEVELS_THICK = [
   { name: "Back and Forth", tag: "nine turns · four hops", par: 9,
     start: [0,3,1], goal: [1,1,1],
     walls: [[0,1,1],[0,2,1],[0,4,0],[1,1,0],[1,2,0],[1,3,1],[1,4,0],[2,3,0],[3,0,1],[3,2,1],[3,3,1]],
-    direction: "Tip ▲, then straight back Tip ▼ twice: the marble crosses lanes before it crosses the board. Four hops in nine turns." },
+    direction: "The marble crosses lanes before it crosses the board. Four hops in nine turns — trust the lanes, not the columns." },
   { name: "The Deep End", tag: "ten turns · no shortcuts", par: 10,
     start: [0,1,0], goal: [2,0,1],
     walls: [[1,0,0],[3,0,0],[0,3,0],[1,4,0],[3,4,0],[1,0,1],[3,0,1],[2,1,1],[3,1,1],[2,2,1],[0,3,1],[3,3,1]],
-    direction: "The full rhythm: hop, climb, cross, hop back. The last move is a hop straight into the goal — end face-on in the wrong lane and you're one lane away, a whole route from home." },
+    direction: "The full rhythm: hop, climb, cross, hop back. The last move is a hop straight into the goal — end in front view in the wrong lane and you're one lane away, a whole route from home." },
   { name: "The Ferry", tag: "ten turns · five hops", par: 10,
     start: [0,3,1], goal: [2,0,0],
     walls: [[0,4,0],[1,0,0],[1,1,1],[2,0,1],[2,2,0],[2,2,1],[3,0,0],[3,2,1],[4,2,0],[4,3,1],[4,4,0]],
-    direction: "Five of the ten turns are crossings. Start with three Tip ▲ in a row and let the lanes do the travelling." },
+    direction: "Five of the ten turns are crossings. Let the lanes do the travelling: repeated hops carry you further than rolling ever will." },
   { name: "Wrong Lane Home", tag: "eleven turns · five hops", par: 11,
     start: [0,4,0], goal: [3,1,1],
     walls: [[0,3,1],[1,1,1],[1,2,1],[1,4,0],[2,0,1],[2,2,1],[2,4,1],[3,2,1],[4,0,1],[4,1,0],[4,1,1],[4,2,1]],
-    direction: "Three Tip ▼ to open, and you're still not home: five hops, and the goal sits in the lane you keep leaving." },
+    direction: "Five hops, and the goal sits in the lane you keep leaving. Patience: the last hop is the one that lands." },
   { name: "The Last Lane", tag: "twelve turns · chapter finale", par: 12,
     start: [4,4,1], goal: [1,2,1],
     walls: [[1,0,0],[1,1,1],[1,4,1],[2,0,1],[2,1,0],[3,0,0],[3,0,1],[3,4,1],[4,0,0],[4,1,1],[4,2,0],[4,3,1]],
-    direction: "The chapter finale: twelve turns, four hops, one exact line. Tip ▲, Tip ▼, spin — and don't trust the lane you're in." }
+    direction: "The chapter finale: twelve turns, four hops, one exact line — and don't trust the lane you're in." }
 ];
 
 /* Chapter 3 levels (4 x 5 x 5), pars 5-14 staircase. The pars
@@ -672,39 +674,39 @@ var LEVELS_DEEP = [
   { name: "Four Deep", tag: "22 blocks · 4 lanes", par: 5,
     start: [4,2,1], goal: [1,1,3],
     walls: [[0,0,1],[0,0,2],[0,1,2],[0,2,2],[0,2,3],[0,3,3],[1,0,0],[1,0,3],[1,1,0],[1,3,3],[2,0,0],[2,0,2],[2,1,1],[2,4,3],[3,2,0],[3,2,2],[3,3,1],[3,4,1],[3,4,3],[4,1,0],[4,4,0],[4,4,2]],
-    direction: "You start in lane 2, the goal two lanes back in lane 4. Tip through the depth to lane 1 first, shuffle along it, then let a spin drop you through all four lanes onto the goal's row." },
+    direction: "You start in lane 2, the goal two lanes back in lane 4. The short way is through the front lane, then one long fall through all four." },
   { name: "Through the Slab", tag: "six turns · all four lanes", par: 6,
     start: [0,4,0], goal: [3,2,2],
     walls: [[0,1,1],[0,2,1],[0,2,2],[0,2,3],[0,3,0],[0,3,3],[1,1,0],[1,1,2],[1,1,3],[1,3,1],[3,0,0],[3,2,0],[3,3,1],[3,3,2],[4,1,3],[4,2,3],[4,3,0],[4,4,0]],
-    direction: "Six turns through all four lanes. Spin ⟳ first, tip through the depth, then spin your way home." },
+    direction: "Six turns through all four lanes. Depth first, then let spins carry you home." },
   { name: "All Four Lanes", tag: "every lane on the route", par: 7,
     start: [2,2,1], goal: [1,1,3],
     walls: [[0,0,2],[0,1,0],[0,1,1],[0,2,3],[1,0,2],[1,1,2],[1,2,1],[2,0,3],[2,1,2],[2,2,3],[2,3,0],[2,3,2],[3,0,1],[3,1,3],[3,3,1],[4,0,0],[4,0,1],[4,1,0],[4,1,2],[4,4,0]],
-    direction: "You start in lane 2 and the goal sits in lane 4, but the route touches all four lanes. Watch the slice volume and the bottom-grid row: they tell you which lane gravity will slide you through next." },
+    direction: "You start in lane 2 and the goal sits in lane 4, but the route touches all four lanes. Watch the glowing box and the bottom-grid row: they tell you which lane gravity will slide you through next." },
   { name: "Crossing Over", tag: "eight turns · all four lanes", par: 8,
     start: [3,4,2], goal: [2,2,2],
     walls: [[0,0,0],[0,1,3],[0,3,0],[0,4,0],[1,0,2],[1,0,3],[1,2,1],[1,3,0],[1,4,2],[2,1,1],[2,1,2],[2,2,1],[2,3,0],[2,3,1],[2,3,2],[2,3,3],[2,4,1],[2,4,2],[3,0,2],[3,0,3],[3,1,3],[3,3,1],[4,2,2],[4,4,1]],
-    direction: "Tip ▲ through the lanes, spin twice, tip again — every lane is on this route, and far ghosts fade so the next lane reads loud." },
+    direction: "Every lane is on this route, and far ghosts fade so the next lane reads loud." },
   { name: "The Deep End II", tag: "nine turns · all four lanes", par: 9,
     start: [2,1,3], goal: [3,3,1],
     walls: [[0,2,0],[0,2,2],[0,4,2],[1,1,3],[1,2,0],[1,2,3],[1,3,0],[1,3,1],[2,0,3],[2,2,0],[2,2,3],[2,3,1],[2,3,2],[2,3,3],[2,4,1],[3,0,1],[3,1,1],[4,1,1],[4,1,2],[4,3,0]],
-    direction: "Nine turns from lane 4 to a goal in lane 2, visiting every lane on the way. Far ghosts fade on purpose — read the adjacent lane loud, and turn on Block aids beside Lane aids if you want block drop lines and bottom cells." },
+    direction: "Nine turns from lane 4 to a goal in lane 2, visiting every lane on the way. Far ghosts fade on purpose — read the adjacent lane loud, and use the Block aids drop lines to check a block's lane." },
   { name: "The Long Crossing", tag: "ten turns · five depth slides", par: 10,
     start: [3,0,2], goal: [1,0,2],
     walls: [[0,2,2],[0,3,0],[0,4,0],[0,4,1],[1,0,1],[1,2,2],[1,4,3],[2,0,2],[2,1,3],[3,0,1],[3,0,3],[3,1,2],[3,1,3],[3,2,3],[3,3,2],[3,3,3],[3,4,2],[3,4,3],[4,0,1],[4,1,1],[4,1,2],[4,2,2]],
-    direction: "Five of the ten turns slide through depth. Open Tip ▼, then let spins drop you lane to lane." },
+    direction: "Five of the ten turns slide through depth. Let spins drop you lane to lane." },
   { name: "Deep Water", tag: "eleven turns · five depth slides", par: 11,
     start: [2,4,0], goal: [3,1,2],
     walls: [[0,0,0],[0,2,3],[0,3,3],[0,4,0],[1,0,2],[1,1,0],[1,1,1],[1,1,2],[1,2,0],[1,4,0],[2,1,0],[2,2,1],[2,3,0],[2,4,2],[3,0,0],[3,1,0],[3,1,3],[3,2,0],[3,2,1],[3,3,0],[3,3,1],[3,3,2],[3,4,0],[4,3,1]],
-    direction: "Tip ▲, Tip ▼ — in and out of the deep lanes. Eleven turns, five depth slides, one line." },
+    direction: "In and out of the deep lanes. Eleven turns, five depth slides, one line." },
   { name: "Undertow", tag: "twelve turns · five depth slides", par: 12,
     start: [4,2,0], goal: [2,3,3],
     walls: [[0,1,1],[0,3,2],[0,4,1],[1,0,0],[1,0,2],[1,1,2],[1,2,3],[1,3,1],[1,3,3],[2,0,2],[2,0,3],[2,1,0],[2,1,3],[2,2,3],[2,3,2],[3,3,1],[3,3,2],[4,1,0],[4,2,1],[4,2,2],[4,3,3],[4,4,2]],
-    direction: "Spin ⟲ twice to open and the undertow takes you: five depth slides across all four lanes." },
+    direction: "Open with spins and the undertow takes you: five depth slides across all four lanes." },
   { name: "The Abyss", tag: "thirteen turns · five depth slides", par: 13,
     start: [4,1,2], goal: [2,2,1],
     walls: [[0,1,1],[0,3,0],[0,4,1],[1,1,1],[1,2,1],[1,3,2],[1,4,1],[2,0,3],[2,1,2],[2,1,3],[2,2,0],[2,3,1],[2,4,0],[2,4,3],[3,1,1],[3,1,2],[3,3,2],[3,4,1],[4,0,0],[4,1,0],[4,2,3],[4,3,2]],
-    direction: "Four Tip ▲ to open — straight through the slab, again and again. Thirteen turns at the bottom of the board." },
+    direction: "Straight through the slab, again and again. Thirteen turns at the bottom of the board." },
   { name: "Bottom of the Slab", tag: "fourteen turns · finale", par: 14,
     start: [4,2,2], goal: [2,1,2],
     walls: [[0,0,1],[0,1,2],[0,1,3],[0,3,1],[0,3,3],[1,0,1],[1,0,3],[1,2,1],[1,3,0],[1,4,3],[2,1,3],[2,3,2],[2,4,1],[2,4,3],[3,0,2],[3,2,0],[3,2,2],[3,4,2],[4,0,1],[4,3,3],[4,4,1]],
@@ -835,7 +837,8 @@ var dust = [], confetti = [], trail = [];
 /* Three independent depth-aid toggles, all kept across levels,
    chapters and sessions: mainAids (current lane volume, bottom
    grid, marble + goal cells/drop lines) defaults ON; objectAids
-   (block drop lines + bottom cells, ghost and solid) defaults OFF;
+   (block drop lines + bottom cells, ghost and solid) starts OFF in
+   Chapter 1 and auto-turns ON at first Chapter 2 entry;
    colorDepth (ghosts + slice volume tinted by front-to-back depth
    order instead of violet/ice-cyan) defaults OFF. */
 var settings = { sound: true, haptics: true, mainAids: true,
@@ -860,6 +863,12 @@ var SAVE_KEY = "marble-squared-v1";
    that migrates to Chapter 1 seen, so returning players still get
    the Depth 2 and Depth 4 intros on first entry. */
 var tutorialsSeen = { classic: false, thick: false, deep: false };
+/* Block aids turn themselves ON the first time the player enters a
+   depth chapter (Ch. 2+), where reading block lanes gets hard.
+   blockAidsAutoApplied makes that a one-time default, and
+   objectAidsChosen records any manual toggle — after either, the
+   player's own choice is respected forever and never overridden. */
+var blockAidsAutoApplied = false, objectAidsChosen = false;
 var resumePoint = null; /* {chapter, level, state|null} */
 function validBasis(b) {
   if (!Array.isArray(b) || b.length !== 3) return false;
@@ -911,6 +920,8 @@ function loadSave() {
   } else if (data.tutorialSeen === true) {
     tutorialsSeen.classic = true;
   }
+  blockAidsAutoApplied = data.blockAidsAutoApplied === true;
+  objectAidsChosen = data.objectAidsChosen === true;
   var r = data.resume;
   if (r && CHAPTERS[r.chapter] && Number.isInteger(r.level) &&
       r.level >= 0 && r.level < CHAPTERS[r.chapter].levels.length) {
@@ -931,6 +942,8 @@ function persist() {
   try {
     window.localStorage.setItem(SAVE_KEY, JSON.stringify({
       best: best, settings: settings,
+      blockAidsAutoApplied: blockAidsAutoApplied,
+      objectAidsChosen: objectAidsChosen,
       tutorialsSeen: tutorialsSeen,
       tutorialSeen: tutorialsSeen.classic, resume: resumePoint
     }));
@@ -2114,6 +2127,7 @@ var hintBar = document.getElementById("hintBar");
 var hintText = document.getElementById("hintText");
 var hintSteps = document.getElementById("hintSteps");
 var hintRevealed = 0, hintSolution = null;
+var lastWin = null; /* solved-level snapshot for the Share button */
 
 function isFaceOn(b) { return Math.abs(b[2][2]) === 1; }
 function renderHUD() {
@@ -2121,11 +2135,15 @@ function renderHUD() {
   var lv = document.createElement("span");
   lv.className = "lv"; lv.textContent = "Level " + globalLevelNumber();
   levelTitle.appendChild(lv);
-  levelTitle.appendChild(document.createTextNode(" · " + LEVEL.name));
+  var lvName = document.createElement("span");
+  lvName.className = "lv-name";
+  lvName.textContent = " · " + LEVEL.name;
+  levelTitle.appendChild(lvName);
   challengeLine.innerHTML = "Ch. " + CHAPTER.num + " · Depth " +
     CHAPTER.depth + " · beat in <b>" + LEVEL.par + " turns</b>";
   movesNum.textContent = moveCount;
-  var dimsLabel = DIM[2] + " × 5 × 5 slab";
+  /* Plain words only: Front view / Side view, plus which lane the
+     marble is in. No dimensions, no "slab", no slice jargon. */
   if (isFaceOn(basis)) {
     var lane = "";
     if (DIM[2] > 2) {
@@ -2134,14 +2152,12 @@ function renderHUD() {
       var frontZ = basis[2][2] > 0 ? DIM[2] - 1 : 0;
       lane = " · " + (marbleCell[2] === frontZ ? "front lane" : "back lane");
     }
-    orientChip.innerHTML = "<b>Face-on</b> · " + dimsLabel + lane;
+    orientChip.innerHTML = "<b>Front view</b>" + lane;
   } else {
-    /* Edge-on the glowing slice is a column (V = ±x) or row
-       (V = ±y) plane spanning every lane — same ice-cyan as
-       face-on, so name it: the wider box is a plane, not a lane. */
-    orientChip.innerHTML = "<b>Edge-on</b> · " +
-      (DIM[2] > 1 ? dimsLabel : "thin profile") + " · " +
-      (axisOf(basis[2]) === 0 ? "column slice" : "row slice");
+    /* Side view: the glowing box spans every lane at once, so say
+       that instead of naming a column/row slice. */
+    orientChip.innerHTML = "<b>Side view</b>" +
+      (DIM[2] > 1 ? " · all lanes" : "");
   }
   document.getElementById("undoBtn").disabled = undoStack.length === 0;
 }
@@ -2179,6 +2195,7 @@ function recoverStuckLock() {
 }
 function loadLevel(idx, restored) {
   hideTutorialForLoad(); /* navigating away closes any open tutorial */
+  maybeAutoEnableBlockAids();
   levelIndex = idx; LEVEL = LEVELS[idx];
   chapterLevelIndex[chapterId] = idx;
   buildWallset();
@@ -2218,6 +2235,14 @@ function loadLevel(idx, restored) {
 }
 function doMove(name) {
   if (won) return;
+  if (!tutorialOpen && !hintBar.hidden && hintRevealed > 0) {
+    /* Board is about to change: revealed steps would go stale.
+       Keep the direction, reset the steps to solve from here. */
+    hintRevealed = 0; hintSolution = null;
+    hintSteps.textContent = "";
+    document.getElementById("hintNext").disabled = false;
+    document.getElementById("hintAll").disabled = false;
+  }
   if (tutorialOpen) {
     /* Only the prompted practice move is accepted; anything else
        nudges the card. Practice moves reset with the board when
@@ -2376,6 +2401,8 @@ function finishWin() {
     resumePoint = { chapter: "classic", level: 0, state: null };
   }
   persist();
+  lastWin = { level: globalLevelNumber(), name: LEVEL.name,
+              moves: moveCount, par: LEVEL.par, star: star };
   winStar.textContent = star ? "★" : "✓";
   winTitle.textContent = star
     ? (moveCount < LEVEL.par ? "Beat the challenge!" : "Challenge met!")
@@ -2463,7 +2490,13 @@ function renderLevelList() {
   });
 }
 
-/* ---------------- Hints (staged, solver-backed) ---------------- */
+/* ---------------- Hints (staged, solver-backed) ----------------
+   Like Marble Cubed: first press shows only the level's direction
+   (the concept, no moves). Next step reveals the solver's line one
+   move at a time, cumulatively; Reveal all shows the whole line;
+   Hide closes and resets. Moving with the hint open resets the
+   revealed steps (they solve from the current position), and
+   loadLevel/undo hide the bar entirely. */
 function showHint() {
   if (won || tutorialOpen) return;
   hintBar.hidden = false;
@@ -2486,7 +2519,9 @@ function revealHint(all) {
     return MOVE_LABEL[m];
   });
   hintSteps.textContent = (hintRevealed >= hintSolution.length
-      ? "Full line from here: " : "Next: ") + shown.join("  →  ") +
+      ? "Full line from here (" + hintSolution.length + "): "
+      : "Steps 1–" + hintRevealed + " of " + hintSolution.length + ": ") +
+    shown.join("  →  ") +
     (hintRevealed < hintSolution.length ? "  →  …" : "");
   if (hintRevealed >= hintSolution.length) {
     document.getElementById("hintNext").disabled = true;
@@ -2516,6 +2551,37 @@ bind("hintHide", hideHint);
 bind("menuBtn", openDrawer);
 bind("closeDrawer", closeDrawer);
 bind("replayBtn", function () { loadLevel(levelIndex); });
+/* Share score: native share sheet where available, clipboard
+   otherwise. The link lives inside the text exactly once and no
+   separate url field is passed, so apps that append both don't
+   duplicate it. */
+function shareScore() {
+  if (!lastWin) return;
+  var text = "Marble Squared · Level " + lastWin.level + " · " + lastWin.name +
+    " — solved in " + lastWin.moves + (lastWin.moves === 1 ? " move" : " moves") +
+    " (challenge: " + lastWin.par + ")" + (lastWin.star ? " ★" : "") +
+    "\nhttps://marble-squared.vercel.app/";
+  if (navigator.share) {
+    navigator.share({ title: "Marble Squared", text: text }).catch(function (err) {
+      if (err && err.name === "AbortError") return; /* user closed the sheet */
+      copyScore(text);
+    });
+  } else {
+    copyScore(text);
+  }
+}
+function copyScore(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () {
+      showToast("Score copied — paste it anywhere");
+    }, function () { showToast("Couldn't copy the score"); });
+  } else {
+    showToast("Sharing isn't available here");
+  }
+}
+document.getElementById("shareBtn").addEventListener("click", function () {
+  uiClick(); shareScore();
+});
 bind("nextBtn", function () {
   if (levelIndex < LEVELS.length - 1) { loadLevel(levelIndex + 1); return; }
   var pos = CHAPTER_ORDER.indexOf(chapterId);
@@ -2528,10 +2594,11 @@ scrim.addEventListener("click", closeDrawer);
    - main aids (default ON): current slice volume, bottom grid,
      marble + goal bottom cells and drop lines. Two faces kept in
      sync — the eye button on the stage and its Settings switch.
-   - object aids (default OFF): drop lines and bottom cells for
-     ghost blocks and solid current-lane blocks (ghost style A).
-     Likewise two synced faces — the Block aids icon beside Lane
-     aids on the stage, and Settings.
+   - object aids (OFF in Chapter 1, auto-ON at first entry to
+     Chapter 2, then purely the player's choice): drop lines and
+     bottom cells for ghost blocks and solid current-lane blocks
+     (ghost style A). Likewise two synced faces — the Block aids
+     icon beside Lane aids on the stage, and Settings.
    - color depth (default OFF): ghosts + slice volume tinted by
      front-to-back depth order. Color depth icon on the stage
      beside Block aids, and Settings.
@@ -2546,6 +2613,15 @@ function setMainAids(on) {
     : "Lane, marble and goal aids off: current slice volume, bottom grid, and marble and goal cells and drop lines hidden. Tap to show them. Block aids are the separate button beside it.");
   document.getElementById("setMainAids")
     .setAttribute("aria-checked", String(settings.mainAids));
+}
+/* One-time default: first entry to a depth chapter turns Block
+   aids on, unless the player has already chosen for themselves.
+   Runs on every loadLevel; the persisted flag makes it fire once. */
+function maybeAutoEnableBlockAids() {
+  if (blockAidsAutoApplied || CHAPTER.depth < 2) return;
+  blockAidsAutoApplied = true;
+  if (!objectAidsChosen && !settings.objectAids) setObjectAids(true);
+  else persist();
 }
 function setObjectAids(on) {
   settings.objectAids = !!on;
@@ -2569,8 +2645,17 @@ function setColorDepth(on) {
   document.getElementById("setColorDepth")
     .setAttribute("aria-checked", String(settings.colorDepth));
 }
+var aidToastTimer = null;
+function showToast(msg) {
+  var el = document.getElementById("aidToast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(aidToastTimer);
+  aidToastTimer = setTimeout(function () { el.classList.remove("show"); }, 1600);
+}
 document.getElementById("depthToggle").addEventListener("click", function () {
   setMainAids(!settings.mainAids);
+  showToast("Lane aids " + (settings.mainAids ? "on" : "off"));
   uiClick();
 });
 document.getElementById("setMainAids").addEventListener("click", function () {
@@ -2578,15 +2663,19 @@ document.getElementById("setMainAids").addEventListener("click", function () {
   uiClick();
 });
 document.getElementById("blockToggle").addEventListener("click", function () {
+  objectAidsChosen = true; /* manual choice: auto-default never overrides */
   setObjectAids(!settings.objectAids);
+  showToast("Block aids " + (settings.objectAids ? "on" : "off"));
   uiClick();
 });
 document.getElementById("setObjectAids").addEventListener("click", function () {
+  objectAidsChosen = true;
   setObjectAids(!settings.objectAids);
   uiClick();
 });
 document.getElementById("colorToggle").addEventListener("click", function () {
   setColorDepth(!settings.colorDepth);
+  showToast("Color depth " + (settings.colorDepth ? "on" : "off"));
   uiClick();
 });
 document.getElementById("setColorDepth").addEventListener("click", function () {
@@ -2726,76 +2815,70 @@ var tutorialDoneSteps = {}, tutorialReturn = null, tutorialToken = 0;
 var CHAPTER_TUTORIALS = {
   classic: [
     { glyph: "◎", title: "The goal", board: ["marble", "goal"],
-      text: "Roll the <b>orange marble</b> into the <b>green goal</b> — both ringed " +
-        "in gold. Gravity always pulls <b>down the screen</b>; you rotate the slab, " +
-        "and the marble slides until a wall or the edge stops it. Touching the goal wins." },
+      text: "Roll the <b>orange marble</b> into the <b>green goal</b>. " +
+        "Gravity pulls <b>down</b>. The marble slides until a wall stops it. " +
+        "Touch the goal to win." },
     { glyph: "⟳", title: "Spin", dom: ["spinCcw", "spinCw"],
       prompt: { moves: ["spin_cw", "spin_ccw"],
-                text: "👆 Your turn: tap a highlighted SPIN button (or Q / E)" },
-      text: "<b>Spin ⟲ ⟳</b> turns the slab in its plane, swinging gravity sideways. " +
-        "This is a practice move — the board resets when the tutorial ends, so it " +
-        "won't cost you a turn." },
-    { glyph: "▶", title: "Tip, swipe & the flip",
+                text: "👆 Your turn: tap SPIN" },
+      text: "<b>Spin</b> turns the board. Gravity pulls <b>sideways</b>. " +
+        "This is practice. It will not count." },
+    { glyph: "▶", title: "Tip & flip",
       dom: ["tipLeft", "tipUp", "tipDown", "tipRight"],
       prompt: { moves: ["tip_left", "tip_right", "tip_up", "tip_down"],
-                text: "👆 Your turn: swipe the slab any way, or tap a TIP button" },
-      text: "<b>Tip</b> pulls the slab the way you swipe — the front face follows " +
-        "your finger and the slab goes <b>edge-on</b>. Chapter 1 is <b>one cell " +
-        "thick</b>: tip the <b>same way twice</b> and gravity reverses while the " +
-        "marble barely moves. That <b>flip</b> is how you climb." },
-    { glyph: "★", title: "The challenge", dom: ["challengeLine", "movesPill"],
-      text: "Every level has a <b>challenge</b>: beat Level 1 in <b>2 turns</b> " +
-        "for a ★. The counter tracks your moves — <b>Undo</b>, <b>Hint</b> and " +
-        "<b>Reset</b> are always free. Ready? The board resets to a fresh start." }
+                text: "👆 Your turn: swipe the board, or tap TIP" },
+      text: "<b>Swipe</b> the board, or tap <b>TIP</b>. The board turns " +
+        "<b>sideways</b>. Swipe the same way <b>twice</b> to flip gravity. " +
+        "Now the marble can go up." },
+    { glyph: "★", title: "When you win", dom: ["challengeLine", "movesPill"],
+      text: "The <b>win screen</b> shows your moves. Beat the " +
+        "<b>challenge</b> number to earn a <b>★</b>. " +
+        "<b>Undo</b>, <b>Hint</b> and <b>Reset</b> are free." }
   ],
   thick: [
     { glyph: "▦", title: "Two lanes", dom: ["orientChip"], board: ["volume"],
-      text: "The slab is now <b>2 lanes thick</b> — a front lane and a back lane. " +
-        "The chip on the board names the lane you're in, and the <b>ice-cyan " +
-        "volume</b> is your slice: the plane the marble actually falls in." },
-    { glyph: "◧", title: "Solid, ghost & goal ring",
+      text: "A <b>lane</b> is one layer of the board. This board has " +
+        "<b>2 lanes</b>: front and back. The <b>glowing box</b> shows your " +
+        "lane. The label names it too." },
+    { glyph: "◧", title: "Solid and ghost",
       board: ["solid", "ghost", "goal"],
-      text: "<b>Solid violet blocks</b> share your slice and stop you. <b>Dashed " +
-        "ghost blocks</b> live in the other lane — you roll right through them. " +
-        "The goal is always a solid green disc; its ring is <b>solid</b> in your " +
-        "slice, <b>dashed</b> in the other lane." },
-    { glyph: "⇄", title: "Lane-hop", dom: ["tipDown"],
+      text: "<b>Solid blocks</b> are in your lane. They stop you. " +
+        "<b>Ghost blocks</b> are in the other lane. They look dashed. " +
+        "You roll through them. A <b>solid ring</b> means the goal is in " +
+        "your lane. A <b>dashed ring</b> means it is not." },
+    { glyph: "⇄", title: "Change lanes", dom: ["tipDown"],
       prompt: { moves: ["tip_up"],
                 text: "👆 Your turn: swipe down, or tap TIP ▼" },
-      text: "Now a single tip has teeth: pull down and gravity points <b>through " +
-        "the slab</b>, so the marble <b>lane-hops</b> into the other lane. " +
-        "Practice move — the board resets after the tutorial." },
-    { glyph: "◉", title: "Volume & bottom grid",
+      text: "Swipe <b>down</b>, or tap <b>TIP ▼</b>. Gravity pulls " +
+        "<b>through</b> the board. The marble moves to the other lane. " +
+        "This is practice. It will not count." },
+    { glyph: "◉", title: "Lane aids",
       dom: ["depthToggle"], board: ["bottom", "volume"],
-      tryText: "👆 Try it: tap Lane aids to hide the aids, tap again to bring them back",
-      text: "The slab's bottom face is <b>graph paper</b>: each row is a lane, " +
-        "with the marble's <b>orange cell</b> and the goal's <b>green cell</b> " +
-        "under their drop lines. The <b>Lane aids</b> eye button hides the " +
-        "volume and grid for a cleaner board." }
+      tryText: "👆 Try it: tap the eye button",
+      text: "The bottom of the board has a <b>grid</b>. Each row is one " +
+        "lane. <b>Orange</b> marks the marble. <b>Green</b> marks the goal. " +
+        "Tap the <b>eye</b> to hide or show these aids." }
   ],
   deep: [
     { glyph: "▤", title: "Four lanes", dom: ["orientChip"], board: ["volume"],
-      text: "The slab is <b>4 lanes thick</b>, numbered 1–4 on the chip. One tip " +
-        "can now slide the marble across <b>two or three lanes</b> at once — " +
-        "check which lane you're in before you tip." },
-    { glyph: "◧", title: "Ghosts fade with distance",
+      text: "This board has <b>4 lanes</b>. The label shows your lane " +
+        "number. One tip can cross <b>2 or 3 lanes</b>. " +
+        "Check your lane first." },
+    { glyph: "◧", title: "Ghosts fade",
       board: ["solid", "ghost"],
-      text: "Solid still means <b>your slice</b>, dashed still means <b>another " +
-        "lane</b> — but now ghosts <b>fade with lane distance</b>. The adjacent " +
-        "lane, the one you can hop into next, reads loudest; far lanes whisper." },
+      text: "<b>Solid blocks</b> are in your lane. <b>Ghost blocks</b> are " +
+        "in other lanes. Near ghosts look <b>bright</b>. " +
+        "Far ghosts look <b>faint</b>." },
     { glyph: "◐", title: "Color depth", dom: ["colorToggle"],
-      tryText: "👆 Try it: tap Color depth, look, tap again to switch back",
-      text: "Want depth in color? <b>Color depth</b> tints ghosts and your slice " +
-        "by <b>front-to-back order</b> — front row ice-cyan, then violet, pink, " +
-        "amber — and re-colors as the slab turns. Off by default; leave it on " +
-        "if it helps." },
+      tryText: "👆 Try it: tap Color depth",
+      text: "Tap <b>Color depth</b> to color each lane. Front is " +
+        "<b>light blue</b>. Then violet, pink and orange. " +
+        "Colors move when the board turns." },
     { glyph: "⌖", title: "Block aids", dom: ["blockToggle"],
-      tryText: "👆 Try it: tap Block aids to see block drop lines",
-      text: "<b>Block aids</b> add a <b>drop line and bottom cell</b> for ghost " +
-        "blocks and for the solid blocks in your current lane, so you can " +
-        "read every block's exact lane. At depth 4 only " +
-        "<b>adjacent-lane</b> ghosts get a line — farther ones keep a faint " +
-        "cell, so the board never turns to spaghetti. Off by default." }
+      tryText: "👆 Try it: tap Block aids",
+      text: "<b>Block aids</b> draw a line under each block. The line " +
+        "shows which lane the block is in. They are <b>already on</b>. " +
+        "Tap to turn them off or on." }
   ]
 };
 function currentTutorialStep() {
