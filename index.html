@@ -84,30 +84,26 @@
      of the stage (eye = Lane aids, dashed block = Block aids,
      layers = Color depth), so they never cover the board the way
      labelled pills did. Labels live in Settings, the buttons'
-     title/aria-label, and the tutorials; a gold dot marks ON,
-     a slash + dimming marks OFF. */
+     title/aria-label, and the tutorials; ON is simply the
+     button highlighted (bright fill, gold border), OFF is a
+     slash + dimming. */
   #aidToggles {
     position: absolute; left: 12px; top: 8px; z-index: 4;
     display: flex; flex-direction: row; align-items: center; gap: 8px;
   }
   .aid-toggle {
-    position: relative;
     display: flex; align-items: center; justify-content: center;
     width: 44px; height: 44px; min-height: 44px;
     border-radius: 14px; padding: 0;
   }
   .aid-toggle svg { width: 22px; height: 22px; flex: 0 0 auto; display: block; }
-  .aid-toggle .state {
-    position: absolute; top: -4px; right: -4px;
-    width: 13px; height: 13px; border-radius: 50%;
-    background: linear-gradient(180deg, #ffd34d, #f5a921);
-    border: 2px solid #0a0f24;
-    box-shadow: 0 1px 0 rgba(0,0,0,.45);
+  .aid-toggle[aria-pressed="true"] {
+    background: linear-gradient(180deg, #4a63d8, #2f44a8);
+    border-color: #f5b921; color: #ffffff;
+    box-shadow: 0 4px 0 #05081a, inset 0 1px 0 rgba(255,255,255,.35),
+      0 0 0 2px rgba(245,185,33,.35);
   }
   .aid-toggle[aria-pressed="false"] { opacity: .72; filter: grayscale(.5); }
-  .aid-toggle[aria-pressed="false"] .state {
-    background: #232c5c;
-  }
   .aid-toggle[aria-pressed="false"] .aid-slash { display: block; }
   .aid-toggle .aid-slash { display: none; }
   .depth-dot { font-size: 13px; vertical-align: -1px; }
@@ -347,7 +343,6 @@
         <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/>
         <line class="aid-slash" x1="4" y1="20" x2="20" y2="4"/>
       </svg>
-      <span class="state" aria-hidden="true"></span>
     </button>
     <button id="blockToggle" class="chunky aid-toggle" type="button" aria-pressed="false" title="Block aids"
       aria-label="Block aids off: drop lines and bottom cells for ghost blocks and solid blocks in your current lane hidden. Tap to show them. Same switch as Block depth aids in Settings.">
@@ -357,7 +352,6 @@
         <line x1="12" y1="17.5" x2="12" y2="21.5" stroke-dasharray="1.8 1.8"/>
         <line class="aid-slash" x1="4" y1="20" x2="20" y2="4"/>
       </svg>
-      <span class="state" aria-hidden="true"></span>
     </button>
     <button id="colorToggle" class="chunky aid-toggle" type="button" aria-pressed="false" title="Color depth"
       aria-label="Color depth off: slice volume ice-cyan and ghost blocks violet. Tap to color ghosts and your slice by depth order, front slice ice-cyan, then violet, pink, amber and coral toward the back. Same switch as Color depth in Settings.">
@@ -368,7 +362,6 @@
         <rect x="11" y="2" width="12" height="11" rx="3" stroke="#f472b6"/>
         <line class="aid-slash" x1="4" y1="20" x2="20" y2="4" stroke="currentColor"/>
       </svg>
-      <span class="state" aria-hidden="true"></span>
     </button>
     </div>
     <div id="swipeHint">↔ Swipe the slab to tip it ↕</div>
