@@ -1,0 +1,2948 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Marble Squared</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; overflow: hidden;
+    font-family: "Nunito", system-ui, sans-serif;
+    background: #0a0f24; color: #fff7e0;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  #app {
+    position: fixed; inset: 0;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    display: flex; flex-direction: column;
+    background:
+      radial-gradient(120% 70% at 50% -10%, #1d3a5f 0%, rgba(29,58,95,0) 55%),
+      radial-gradient(90% 60% at 85% 110%, #123b2e 0%, rgba(18,59,46,0) 60%),
+      linear-gradient(180deg, #0d1430 0%, #0a0f24 60%, #070b1c 100%);
+  }
+  /* ---------- HUD ---------- */
+  #hud {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px 6px; max-width: 760px; width: 100%; margin: 0 auto;
+  }
+  .chunky {
+    font-family: "Nunito", sans-serif; font-weight: 900; color: #fff7e0;
+    background: linear-gradient(180deg, #2a3570, #1b2350);
+    border: 2px solid #0a0f24; border-radius: 14px;
+    box-shadow: 0 4px 0 #05081a, inset 0 1px 0 rgba(255,255,255,.22);
+    cursor: pointer; min-height: 44px; padding: 6px 12px;
+    transition: transform .06s ease, box-shadow .06s ease, filter .12s ease;
+    user-select: none; touch-action: manipulation;
+  }
+  .chunky:hover { filter: brightness(1.14); }
+  .chunky:active { transform: translateY(3px); box-shadow: 0 1px 0 #05081a, inset 0 1px 0 rgba(255,255,255,.22); }
+  .chunky:focus-visible { outline: 3px solid #f5b921; outline-offset: 2px; }
+  .chunky.gold {
+    background: linear-gradient(180deg, #ffd34d, #f5a921); color: #3a2403;
+    box-shadow: 0 4px 0 #8a5a00, inset 0 1px 0 rgba(255,255,255,.55);
+  }
+  .chunky.gold:active { box-shadow: 0 1px 0 #8a5a00, inset 0 1px 0 rgba(255,255,255,.55); }
+  .chunky:disabled { opacity: .45; cursor: default; filter: grayscale(.4); }
+  #menuBtn { font-size: 20px; width: 48px; flex: 0 0 auto; padding: 6px 0; }
+  #levelInfo { flex: 1 1 auto; min-width: 0; text-align: center; }
+  #levelTitle {
+    font-family: "Bungee", "Nunito", sans-serif; font-size: clamp(15px, 4.1vw, 24px);
+    letter-spacing: .02em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-shadow: 0 2px 0 rgba(0,0,0,.45);
+  }
+  #levelTitle .lv { color: #f5b921; }
+  #challengeLine { font-size: 12.5px; font-weight: 800; color: #a9b8e8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #challengeLine b { color: #ffd34d; }
+  #movesPill {
+    flex: 0 0 auto; text-align: center; min-width: 64px;
+    background: rgba(16,22,52,.82); border: 2px solid #2a3570; border-radius: 14px;
+    padding: 4px 10px 5px; box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
+  }
+  #movesPill .num { font-family: "Bungee", sans-serif; font-size: 20px; line-height: 1; color: #fff7e0; }
+  #movesPill .lbl { font-size: 10px; font-weight: 900; letter-spacing: .14em; color: #8fa1d9; }
+  /* ---------- Stage ---------- */
+  #stage { position: relative; flex: 1 1 auto; min-height: 0; }
+  #game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #game:active { cursor: grabbing; }
+  .stage-chip {
+    position: absolute; z-index: 3; pointer-events: none;
+    font-size: 11px; font-weight: 900; letter-spacing: .08em;
+    color: #cdd9ff; background: rgba(13,19,48,.72);
+    border: 1.5px solid rgba(96,120,210,.55); border-radius: 999px; padding: 4px 10px;
+  }
+  #orientChip { top: 8px; right: 12px; }
+  #orientChip b { color: #ffd34d; }
+  #gravityChip { left: 12px; bottom: 8px; }
+  /* Aid toggles: top-left of stage, opposite orient chip — Lane
+     aids (main, on by default) with Block aids (ghost drop lines,
+     off by default) stacked right under it, so the pair never
+     collides with the orient chip at phone width. */
+  #aidToggles {
+    position: absolute; left: 12px; top: 8px; z-index: 4;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 8px;
+  }
+  .aid-toggle {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 12.5px; border-radius: 999px; padding: 7px 12px 7px 10px; min-height: 40px;
+  }
+  .aid-toggle svg { width: 20px; height: 20px; flex: 0 0 auto; display: block; }
+  .aid-toggle .state {
+    font-size: 10px; font-weight: 900; letter-spacing: .1em; color: #3a2403;
+    background: linear-gradient(180deg, #ffd34d, #f5a921);
+    border-radius: 999px; padding: 2px 7px;
+  }
+  .aid-toggle[aria-pressed="false"] { opacity: .72; filter: grayscale(.5); }
+  .aid-toggle[aria-pressed="false"] .state {
+    background: #232c5c; color: #8fa1d9;
+  }
+  .aid-toggle[aria-pressed="false"] .aid-slash { display: block; }
+  .aid-toggle .aid-slash { display: none; }
+  .depth-dot { font-size: 13px; vertical-align: -1px; }
+  .set-row .set-meta { display: block; min-width: 0; }
+  .set-row .set-sub {
+    display: block; font-size: 12px; font-weight: 700; line-height: 1.35; color: #a9b8e8;
+  }
+  #swipeHint {
+    position: absolute; left: 50%; bottom: 54px; transform: translateX(-50%); z-index: 3;
+    pointer-events: none; white-space: nowrap;
+    font-size: 12.5px; font-weight: 800; color: #e8eeff;
+    background: rgba(13,19,48,.78); border: 1.5px solid rgba(245,185,33,.6);
+    border-radius: 999px; padding: 6px 14px; transition: opacity .5s ease;
+  }
+  #swipeHint.fade { opacity: 0; }
+  /* ---------- Hint bar ---------- */
+  #hintBar {
+    position: absolute; left: 50%; transform: translateX(-50%); bottom: 12px; z-index: 5;
+    width: min(560px, calc(100% - 20px));
+    background: linear-gradient(180deg, #1c2658, #131b44);
+    border: 2px solid #f5b921; border-radius: 18px;
+    box-shadow: 0 8px 0 rgba(3,5,16,.55), 0 18px 34px rgba(0,0,0,.45);
+    padding: 12px 14px 10px;
+  }
+  #hintBar[hidden] { display: none; }
+  #hintText { font-size: 15px; font-weight: 700; line-height: 1.45; }
+  #hintText b { color: #ffd34d; }
+  #hintSteps { margin-top: 6px; font-size: 15px; font-weight: 900; color: #9be7b0; line-height: 1.5; }
+  #hintSteps:empty { display: none; }
+  .hint-btns { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .hint-btns .chunky { flex: 1 1 auto; font-size: 13.5px; min-height: 40px; }
+  /* ---------- Win card ---------- */
+  #winCard {
+    position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); z-index: 6;
+    width: min(380px, calc(100% - 36px)); text-align: center;
+    background: linear-gradient(180deg, #232e6b, #141c48);
+    border: 3px solid #f5b921; border-radius: 24px;
+    box-shadow: 0 10px 0 rgba(3,5,16,.55), 0 24px 44px rgba(0,0,0,.5);
+    padding: 22px 20px 18px;
+  }
+  #winCard[hidden] { display: none; }
+  #winCard.pop { animation: pop .38s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop { from { transform: translate(-50%,-50%) scale(.7); opacity: 0; } }
+  #winStar { font-size: 40px; line-height: 1; color: #ffd34d; text-shadow: 0 3px 0 rgba(0,0,0,.4); }
+  #winTitle { font-family: "Bungee", sans-serif; font-size: 26px; margin: 6px 0 2px; }
+  #winText { font-size: 15px; font-weight: 800; color: #cdd9ff; line-height: 1.5; }
+  #winText b { color: #ffd34d; }
+  .win-btns { display: flex; gap: 10px; margin-top: 16px; }
+  .win-btns .chunky { flex: 1 1 0; font-size: 16px; min-height: 52px; border-radius: 16px; }
+  /* ---------- Controls ---------- */
+  #controls { max-width: 760px; width: 100%; margin: 0 auto; padding: 4px 12px 12px; }
+  .ctl-row { display: flex; gap: 8px; align-items: stretch; }
+  .ctl-row + .ctl-row { margin-top: 8px; }
+  .ctl-btn { flex: 1 1 0; font-size: 15px; border-radius: 16px; padding: 8px 2px; min-height: 54px; }
+  .ctl-btn .sub { display: block; font-size: 10px; font-weight: 900; letter-spacing: .1em; color: #a9b8e8; margin-top: 1px; }
+  .ctl-btn.gold .sub { color: #7a5200; }
+  .tip-btn { font-size: 21px; background: linear-gradient(180deg, #35509e, #243a7d); }
+  .util-btn { font-size: 14.5px; min-height: 46px; }
+  /* ---------- Drawer ---------- */
+  #scrim {
+    position: fixed; inset: 0; z-index: 20; background: rgba(4,6,18,.62);
+    opacity: 0; pointer-events: none; transition: opacity .25s ease;
+  }
+  #scrim.open { opacity: 1; pointer-events: auto; }
+  #drawer {
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 21;
+    width: min(340px, 88vw); overflow-y: auto;
+    background: linear-gradient(180deg, #182155, #0e1436);
+    border-right: 3px solid #f5b921;
+    box-shadow: 18px 0 44px rgba(0,0,0,.5);
+    transform: translateX(-105%); transition: transform .28s cubic-bezier(.3,.9,.3,1);
+    padding: 18px 16px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+  }
+  #drawer.open { transform: translateX(0); }
+  #drawer h2 {
+    font-family: "Bungee", sans-serif; font-size: 21px; margin: 0 0 2px; color: #fff7e0;
+  }
+  #drawer h2 .sq { color: #f5b921; }
+  #drawer .tagline { font-size: 13px; font-weight: 800; color: #a9b8e8; margin-bottom: 6px; }
+  #progressLine { font-size: 13.5px; font-weight: 900; color: #ffd34d; margin-bottom: 14px; }
+  .lvl-group {
+    font-size: 12px; font-weight: 900; letter-spacing: .16em; text-transform: uppercase;
+    color: #8fa1d9; margin: 14px 0 8px;
+  }
+  .lvl-group:first-child { margin-top: 0; }
+  .lvl-group.hard { color: #fb923c; }
+  #drawer h3 {
+    font-size: 12px; font-weight: 900; letter-spacing: .16em; color: #8fa1d9;
+    margin: 20px 0 8px; text-transform: uppercase;
+  }
+  .lvl-btn {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    margin-bottom: 8px; font-size: 15px; border-radius: 16px; padding: 10px 12px; min-height: 56px;
+  }
+  .lvl-btn .n {
+    font-family: "Bungee", sans-serif; font-size: 16px; color: #3a2403;
+    background: linear-gradient(180deg, #ffd34d, #f5a921);
+    border: 2px solid #0a0f24; border-radius: 10px; width: 34px; height: 34px;
+    display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  }
+  .lvl-btn .meta { flex: 1 1 auto; min-width: 0; }
+  .lvl-btn .name { display: block; font-weight: 900; }
+  .lvl-btn .sub { display: block; font-size: 12px; font-weight: 800; color: #a9b8e8; }
+  .lvl-btn .best { font-size: 13px; font-weight: 900; color: #9be7b0; flex: 0 0 auto; }
+  .lvl-btn.current { outline: 3px solid #f5b921; outline-offset: -1px; }
+  .how { font-size: 14px; font-weight: 700; line-height: 1.55; color: #dbe4ff; margin: 0 0 8px; }
+  .how b { color: #ffd34d; }
+  .set-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: rgba(16,22,52,.7); border: 2px solid #2a3570; border-radius: 14px;
+    padding: 8px 12px; margin-bottom: 8px; font-weight: 900; font-size: 15px; min-height: 52px;
+    cursor: pointer;
+  }
+  button.set-row { width: 100%; font-family: "Nunito", sans-serif; color: #fff7e0; text-align: left; }
+  button.set-row:focus-visible { outline: 3px solid #f5b921; outline-offset: 2px; }
+  .switch {
+    flex: 0 0 auto; width: 54px; height: 32px; border-radius: 999px; position: relative;
+    background: #232c5c; border: 2px solid #0a0f24; box-shadow: inset 0 2px 5px rgba(0,0,0,.5);
+    transition: background .15s ease;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 24px; height: 24px;
+    border-radius: 50%; background: linear-gradient(180deg, #e8eeff, #a9b8e8);
+    box-shadow: 0 2px 0 rgba(0,0,0,.4); transition: transform .15s ease;
+  }
+  .set-row[aria-checked="true"] .switch { background: #2e9e57; }
+  .set-row[aria-checked="true"] .switch::after { transform: translateX(22px); background: linear-gradient(180deg, #fff7e0, #ffd34d); }
+  #closeDrawer { width: 100%; margin-top: 18px; font-size: 15px; min-height: 50px; }
+  @media (max-width: 640px) {
+    /* aid toggle stack + orient chip don't fit side by side at the
+       top: chip moves to the empty bottom-right, opposite gravity */
+    #orientChip { top: auto; bottom: 8px; }
+  }
+  @media (min-width: 900px) {
+    #hud { padding-top: 16px; }
+    .ctl-btn { min-height: 60px; font-size: 16px; }
+  }
+  /* ---------- Tutorial (first run, skippable, replayable) ---------- */
+  #tutorial {
+    position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 7;
+    width: min(520px, calc(100% - 20px));
+    background: linear-gradient(180deg, #232e6b, #141c48);
+    border: 3px solid #f5b921; border-radius: 22px;
+    box-shadow: 0 10px 0 rgba(3,5,16,.55), 0 24px 44px rgba(0,0,0,.5);
+    padding: 18px 18px 14px;
+  }
+  #tutorial[hidden] { display: none; }
+  #tutStep { font-size: 11px; font-weight: 900; letter-spacing: .14em; color: #8fa1d9; }
+  #tutTitle { font-family: "Bungee", sans-serif; font-size: 21px; margin: 4px 0 6px; }
+  #tutTitle .glyph { color: #ffd34d; margin-right: 6px; }
+  #tutText { font-size: 15px; font-weight: 700; line-height: 1.5; color: #dbe4ff; margin: 0; }
+  #tutText b { color: #ffd34d; }
+  #tutDots { display: flex; gap: 6px; margin: 14px 0 12px; }
+  #tutDots span { width: 26px; height: 7px; border-radius: 999px; background: #2a3570; }
+  #tutDots span.on { background: #f5b921; }
+  .tut-btns { display: flex; gap: 8px; }
+  .tut-btns .chunky { flex: 1 1 0; font-size: 15px; min-height: 48px; border-radius: 14px; }
+  #tutSkip { flex: 0 0 auto; padding: 6px 14px; }
+  #tutPrompt {
+    margin-top: 10px; font-size: 14px; font-weight: 900; color: #3a2403;
+    background: linear-gradient(180deg, #ffd34d, #f5a921);
+    border: 2px solid #0a0f24; border-radius: 999px; padding: 6px 14px;
+    text-align: center;
+  }
+  #tutPrompt[hidden] { display: none; }
+  /* While a chapter tutorial is open the board shrinks up-stage so
+     the card never covers the board element it is pointing at, and
+     the aid stack / chips hide unless the step points at one. */
+  #game { transition: transform .3s ease; }
+  #stage.tut-open #game { transform: scale(.6); transform-origin: 50% 10%; }
+  #stage.tut-open #aidToggles, #stage.tut-open .stage-chip { display: none; }
+  #stage.tut-open.tut-show-aids #aidToggles { display: flex; }
+  #stage.tut-open.tut-show-chip #orientChip { display: block; }
+  @media (max-width: 640px) {
+    /* Short stage: shrink the board into the strip above the card
+       and compact the card so marble, goal and rings stay visible. */
+    #stage.tut-open #game { transform: scale(.52); transform-origin: 50% 0; }
+    /* the chip normally sits bottom-right on phones, over the card */
+    #stage.tut-open.tut-show-chip #orientChip { top: 8px; bottom: auto; }
+    #tutorial { padding: 12px 14px 10px; bottom: 8px; }
+    #tutTitle { font-size: 18px; margin: 2px 0 4px; }
+    #tutText { font-size: 14px; line-height: 1.42; }
+    #tutPrompt { margin-top: 8px; font-size: 13px; padding: 5px 10px; }
+    #tutDots { margin: 9px 0; }
+    .tut-btns .chunky { min-height: 44px; }
+  }
+  .tut-highlight {
+    outline: 3px solid #ffd34d !important; outline-offset: 2px;
+    z-index: 8;
+    animation: tutPulse .9s ease-in-out infinite alternate;
+  }
+  @keyframes tutPulse {
+    from { box-shadow: 0 0 0 2px rgba(255,211,77,.35), 0 4px 0 #05081a; }
+    to   { box-shadow: 0 0 0 8px rgba(255,211,77,.55), 0 4px 0 #05081a; }
+  }
+  #tutorial.nudge { animation: tutNudge .3s ease; }
+  @keyframes tutNudge {
+    0%, 100% { transform: translateX(-50%); }
+    30% { transform: translateX(calc(-50% - 7px)); }
+    65% { transform: translateX(calc(-50% + 7px)); }
+  }
+  .tut-replay {
+    width: 100%; font-size: 15px; min-height: 48px; margin-bottom: 8px;
+    text-align: left; padding-left: 14px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #winCard.pop { animation: none; }
+    #drawer, #scrim, #swipeHint, #game { transition: none; }
+    .tut-highlight, #tutorial.nudge { animation: none; }
+  }
+</style>
+<meta name="description" content="Marble Squared — tilt the slab, chase the goal. A depth puzzle in 25 levels.">
+<meta property="og:title" content="Marble Squared">
+<meta property="og:description" content="Tilt the slab. Chase the goal. 25 levels, three depths.">
+<meta property="og:image" content="https://marble-squared.vercel.app/og-image.png">
+<meta property="og:url" content="https://marble-squared.vercel.app/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://marble-squared.vercel.app/">
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <button id="menuBtn" class="chunky" type="button" aria-label="Open menu: levels, help, settings">☰</button>
+    <div id="levelInfo">
+      <div id="levelTitle"><span class="lv">Level 1</span> · First Spin</div>
+      <div id="challengeLine">Challenge: beat in <b>2 turns</b></div>
+    </div>
+    <div id="movesPill" aria-label="Moves used">
+      <div class="num" id="movesNum">0</div>
+      <div class="lbl">MOVES</div>
+    </div>
+  </header>
+
+  <main id="stage">
+    <canvas id="game" aria-label="Marble Squared game board. Swipe or drag to tip the slab, use the buttons below to spin and tip."></canvas>
+    <div class="stage-chip" id="orientChip"><b>Face-on</b> · 1 × 5 × 5 slab</div>
+    <div class="stage-chip" id="gravityChip">▼ gravity</div>
+    <div id="aidToggles">
+    <button id="depthToggle" class="chunky aid-toggle" type="button" aria-pressed="true"
+      aria-label="Lane, marble and goal aids on: current slice volume, bottom grid, and marble and goal cells and drop lines shown. Tap to hide them. Block aids are the separate button below.">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/>
+        <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none"/>
+        <line class="aid-slash" x1="4" y1="20" x2="20" y2="4"/>
+      </svg>
+      <span>Lane aids</span><span class="state" id="depthState">ON</span>
+    </button>
+    <button id="blockToggle" class="chunky aid-toggle" type="button" aria-pressed="false"
+      aria-label="Block aids off: ghost blocks' drop lines and bottom cells hidden. Tap to show them. Same switch as Block depth aids in Settings.">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="4" y="2.5" width="16" height="13" rx="3.5" stroke-dasharray="3.2 2.6"/>
+        <line x1="12" y1="17.5" x2="12" y2="21.5" stroke-dasharray="1.8 1.8"/>
+        <line class="aid-slash" x1="4" y1="20" x2="20" y2="4"/>
+      </svg>
+      <span>Block aids</span><span class="state" id="blockState">OFF</span>
+    </button>
+    <button id="colorToggle" class="chunky aid-toggle" type="button" aria-pressed="false"
+      aria-label="Color depth off: slice volume ice-cyan and ghost blocks violet. Tap to color ghosts and your slice by depth order, front slice ice-cyan, then violet, pink, amber and coral toward the back. Same switch as Color depth in Settings.">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="10" width="12" height="11" rx="3" stroke="#22d3ee"/>
+        <rect x="7" y="6" width="12" height="11" rx="3" stroke="#a78bfa"/>
+        <rect x="11" y="2" width="12" height="11" rx="3" stroke="#f472b6"/>
+        <line class="aid-slash" x1="4" y1="20" x2="20" y2="4" stroke="currentColor"/>
+      </svg>
+      <span>Color depth</span><span class="state" id="colorState">OFF</span>
+    </button>
+    </div>
+    <div id="swipeHint">↔ Swipe the slab to tip it ↕</div>
+
+    <section id="tutorial" hidden aria-live="polite" aria-label="How to play tutorial">
+      <div id="tutStep">STEP 1 OF 5</div>
+      <div id="tutTitle"><span class="glyph">⟳</span>Spin</div>
+      <p id="tutText"></p>
+      <div id="tutPrompt" hidden></div>
+      <div id="tutDots" aria-hidden="true"><span class="on"></span><span></span><span></span><span></span></div>
+      <div class="tut-btns">
+        <button id="tutSkip" class="chunky" type="button">Skip</button>
+        <button id="tutBack" class="chunky" type="button">◀ Back</button>
+        <button id="tutNext" class="chunky gold" type="button">Next ▶</button>
+      </div>
+    </section>
+
+    <section id="hintBar" hidden aria-live="polite">
+      <div id="hintText"></div>
+      <div id="hintSteps"></div>
+      <div class="hint-btns">
+        <button id="hintNext" class="chunky gold" type="button">Next step</button>
+        <button id="hintAll" class="chunky" type="button">Reveal all</button>
+        <button id="hintHide" class="chunky" type="button">Hide</button>
+      </div>
+    </section>
+
+    <section id="winCard" hidden aria-live="polite">
+      <div id="winStar">★</div>
+      <div id="winTitle">Challenge met!</div>
+      <div id="winText"></div>
+      <div class="win-btns">
+        <button id="replayBtn" class="chunky" type="button">↺ Replay</button>
+        <button id="nextBtn" class="chunky gold" type="button">Next ▶</button>
+      </div>
+    </section>
+  </main>
+
+  <nav id="controls" aria-label="Game controls">
+    <div class="ctl-row">
+      <button id="spinCcw" class="chunky ctl-btn" type="button" aria-label="Spin slab counterclockwise (Q)">⟲<span class="sub">SPIN</span></button>
+      <button id="tipLeft" class="chunky ctl-btn tip-btn" type="button" aria-label="Tip: pull slab left, like swiping left">◀<span class="sub">TIP</span></button>
+      <button id="tipUp" class="chunky ctl-btn tip-btn" type="button" aria-label="Tip: pull slab up, like swiping up">▲<span class="sub">TIP</span></button>
+      <button id="tipDown" class="chunky ctl-btn tip-btn" type="button" aria-label="Tip: pull slab down, like swiping down">▼<span class="sub">TIP</span></button>
+      <button id="tipRight" class="chunky ctl-btn tip-btn" type="button" aria-label="Tip: pull slab right, like swiping right">▶<span class="sub">TIP</span></button>
+      <button id="spinCw" class="chunky ctl-btn" type="button" aria-label="Spin slab clockwise (E)">⟳<span class="sub">SPIN</span></button>
+    </div>
+    <div class="ctl-row">
+      <button id="undoBtn" class="chunky ctl-btn util-btn" type="button">↩ Undo</button>
+      <button id="hintBtn" class="chunky ctl-btn util-btn" type="button">💡 Hint</button>
+      <button id="resetBtn" class="chunky ctl-btn util-btn" type="button">↺ Reset</button>
+    </div>
+  </nav>
+</div>
+
+<div id="scrim"></div>
+<aside id="drawer" aria-label="Menu">
+  <h2>MARBLE <span class="sq">SQUARED</span></h2>
+  <div class="tagline">One campaign, three depths: the slab gets thicker.
+    Chapter 1 teaches the flip, Chapter 2 the lane-hop, Chapter 3 is the deep end.</div>
+  <div id="progressLine">★ 0/25 challenges met · 0/25 solved</div>
+
+  <h3>Campaign · 25 levels</h3>
+  <div id="levelList"></div>
+
+  <h3>How to play</h3>
+  <p class="how">Roll the <b>orange marble</b> into the <b>green goal</b>. Gravity always pulls
+    <b>down the screen</b> — you rotate the slab, and the marble slides until a wall or the edge stops it.
+    Touching the goal wins; you don't need to stop on it.</p>
+  <p class="how"><b>Spin ⟲ ⟳</b> turns the slab in its plane, swinging gravity sideways.
+    <b>Tip ◀ ▲ ▼ ▶</b> (or swipe / drag / arrow keys) pulls the slab that way — the front face follows
+    your finger, and the slab goes <b>edge-on</b>, a thin profile.</p>
+  <p class="how">Depth is drawn, not hidden: the front lane sits down-left, the back lane
+    visibly <b>up-right</b> behind it, and the marble's current <b>slice</b> lights up as a
+    <b>translucent 3D volume</b> — a glowing glass slab one cell thick, with front and back
+    faces and walls connecting them. By default the volume is always <b>ice-cyan</b>, in every
+    orientation and at every depth — color means "your slice", nothing more. Face-on,
+    that slice is your depth lane; tip sideways and it becomes a <b>column or row
+    plane</b> spanning every lane, so the same cyan box just gets wider. Which lane
+    you're in reads from the volume's position, the chip above the board and the
+    bottom grid. Either way, <b>solid violet blocks</b>
+    are in your slice and can stop you; <b>dashed ghost blocks</b> (violet by default) are in
+    another slice — the marble rolls right through them. The goal is always a
+    <b>solid green disc</b> with a <b>green ring</b>: <b>solid</b> when it shares
+    your slice, <b>dashed</b> when it lives in another one.</p>
+  <p class="how">The slab's own <b>bottom face</b> carries a slate <b>bottom grid</b> — graph
+    paper for depth, drawn on the board itself, not floating under it. Each <b>row is a depth
+    lane</b> and each column a position along the slab. Dashed drop lines land on the marble's
+    <b>orange bottom cell</b> and the goal's <b>green bottom cell</b>, so you can read off lane
+    and column even when the goal hides behind a block. It turns with the slab and re-forms on
+    whichever face is underneath. These <b>lane, marble &amp; goal aids</b> are on by default:
+    tap the <b>eye · Lane aids</b> button on the board (or the same switch in Settings below)
+    to hide the slice volume, bottom grid and marble/goal cells &amp; drop lines for a cleaner
+    board. Depth aids for the <b>other objects</b> — ghost blocks' drop lines and bottom
+    cells — are <b>off by default</b>; turn on the <b>Block aids</b> button under
+    Lane aids on the board (or <b>Block depth aids</b> in Settings below — same
+    switch) when a ghost's exact lane is hard to read. A third button, <b>Color depth</b>
+    (also in Settings, off by default), colors the ghost blocks and your slice volume by
+    <b>depth order, front to back</b> — the front slice stays ice-cyan, then violet, pink,
+    amber and coral toward the back — and re-colors them as the slab turns, so the front
+    row is always color 1, the second row color 2, and so on. Solid blocks stay violet
+    and the goal stays green either way.</p>
+  <p class="how"><b>Chapter 1 · Depth 1 (levels 1–5).</b> The slab is one cell thick.
+    Its secret: <b>tip it over twice</b> and gravity reverses while the marble barely
+    moves — the first tip points gravity through the slab's thin side, so nothing
+    slides. That <b>flip</b> is the whole chapter.</p>
+  <p class="how"><b>Chapter 2 · Depth 2 (levels 6–15).</b> Two depth lanes — front
+    and back, as the chip names them. Now a single tip has teeth: gravity points through the thickness
+    and the marble <b>lane-hops</b> into the other lane. Every level needs lane-hops;
+    most can't be solved without them at all.</p>
+  <p class="how"><b>Chapter 3 · Depth 4 (levels 16–25).</b> Four lanes, numbered
+    1–4 on the chip, and one tip can slide the marble across two or three lanes
+    at once. Ghost blocks stay <b>dashed</b> (violet, or their depth-order color with
+    <b>Color depth</b> on) and <b>fade with lane
+    distance</b>, so the adjacent lane (the one you can hop into next) reads loudest.
+    With <b>Block depth aids</b> on, adjacent ghosts also get a drop line to
+    their bottom-grid cell; farther ghosts keep a faint cell instead of a line.</p>
+  <p class="how">Every challenge number is the true minimum, proven by the solver.
+    Meet it for a <b>★</b>. Progress, best scores and settings are saved on this
+    device, and the game reopens where you left off.</p>
+  <p class="how">Each chapter opens with a short tutorial on its first level —
+    <b>Level 1</b> (spin, tip, flip), <b>Level 6</b> (lanes &amp; the lane-hop) and
+    <b>Level 16</b> (four lanes, Color depth &amp; Block aids). Replay any of them:</p>
+  <button class="chunky tut-replay" type="button" data-tutorial="classic">▶ Tutorial · Ch. 1 · Depth 1 — Level 1</button>
+  <button class="chunky tut-replay" type="button" data-tutorial="thick">▶ Tutorial · Ch. 2 · Depth 2 — Level 6</button>
+  <button class="chunky tut-replay" type="button" data-tutorial="deep">▶ Tutorial · Ch. 3 · Depth 4 — Level 16</button>
+
+  <h3>Settings</h3>
+  <button class="set-row" type="button" role="switch" aria-checked="true" id="setMainAids">
+    <span class="set-meta">Lane, marble &amp; goal aids
+      <span class="set-sub">Current slice volume, bottom grid, marble + goal cells &amp; drop lines — on by default, same as the eye button on the board</span>
+    </span>
+    <span class="switch" aria-hidden="true"></span>
+  </button>
+  <button class="set-row" type="button" role="switch" aria-checked="false" id="setObjectAids">
+    <span class="set-meta">Block depth aids
+      <span class="set-sub">Ghost blocks' drop lines &amp; bottom cells — off by default, same as the Block aids button on the board</span>
+    </span>
+    <span class="switch" aria-hidden="true"></span>
+  </button>
+  <button class="set-row" type="button" role="switch" aria-checked="false" id="setColorDepth">
+    <span class="set-meta">Color depth
+      <span class="set-sub">Ghost blocks &amp; your slice colored by depth order, front to back:
+        <span class="depth-dot" style="color:#22d3ee">●</span> front
+        <span class="depth-dot" style="color:#a78bfa">●</span> 2nd
+        <span class="depth-dot" style="color:#f472b6">●</span> 3rd
+        <span class="depth-dot" style="color:#fbbf24">●</span> 4th
+        <span class="depth-dot" style="color:#f87171">●</span> back —
+        off by default, same as the Color depth button on the board</span>
+    </span>
+    <span class="switch" aria-hidden="true"></span>
+  </button>
+  <button class="set-row" type="button" role="switch" aria-checked="true" id="setSound">Sound
+    <span class="switch" aria-hidden="true"></span>
+  </button>
+  <button class="set-row" type="button" role="switch" aria-checked="true" id="setHaptics">Haptics
+    <span class="switch" aria-hidden="true"></span>
+  </button>
+
+  <button id="closeDrawer" class="chunky gold" type="button">Back to the slab</button>
+</aside>
+<script>
+"use strict";
+/* ============================================================
+   Marble Squared — the full game. One campaign, three chapters
+   by depth: Chapter 1 is 1 x 5 x 5 (5 levels, teaches spin / tip /
+   flip), Chapter 2 is 2 x 5 x 5 (10 levels, the lane-hop is the
+   core move), Chapter 3 is 4 x 5 x 5 (10 levels, depth slides
+   cross lanes). 25 levels, pars 2-6 / 4-12 / 5-14, a gradual
+   staircase inside each chapter.
+   - True 3D voxel grid: x,y in 0..4 (the square face), z in
+     0..depth-1. Marble, walls and goal are cells. Physics,
+     solver and rendering are dimension-parameterized (DIM); a
+     chapter is just {dims, levels} in the CHAPTERS registry.
+   - Orientation is a basis: R = local axis pointing screen-right,
+     U = screen-up, V = out of the screen (front face normal).
+   - Physics is 2D in the plane of the front face: gravity is -U,
+     the marble slides in a straight line along -U until a wall in
+     its depth lane (same V coordinate) or the boundary stops it.
+     Pass-through goal: touching the green cell wins.
+   - Spin rotates about V (gravity swings inside the same plane).
+     Tip rotates about R or U (slab goes edge-on). Depth 1: gravity
+     through the thin axis slides nothing — tip twice to flip it.
+     Depth 2+: that same tip points gravity through the depth
+     lanes, so the marble slides across lanes.
+   - Every par below is the true minimum, proven by BFS over
+     (marble cell x 24 orientations, initial drop included).
+     The same BFS runs in-page for hints, from the live position,
+     and selfCheckLevels() re-proves all 25 pars at startup.
+     New campaign levels were solver-selected offline: unique
+     shortest line, depth slide required for par (unsolvable
+     without one), 3-5 lane changes on the line, all four lanes
+     visited at depth 4.
+   - Depth language (locked): B projection, solid/ghost blocks,
+     ice-cyan slice volume (one color, every orientation/depth),
+     bottom graph grid, goal solid + green solid/dashed ring,
+     Ghost A (violet dashed + drop line to bottom cell, distance
+     fade, adjacent-lane drop lines only at depth 4).
+     Lane/marble/goal aids ON by default; block depth aids OFF.
+     Optional Color depth (OFF by default): ghosts + slice volume
+     tinted by current front-to-back depth order instead.
+   - All tip inputs use the pull-the-slab model: input right =
+     front face follows right (swipe, drag, arrows, WASD, tip pad).
+   - Progress, best/stars, settings, resume point and per-chapter
+     tutorial seen flags persist on-device (localStorage, one
+     versioned key). Chapter tutorials run on first entry to
+     Levels 1 / 6 / 16, skippable, replayable from the drawer.
+   ============================================================ */
+var LEVELS_CLASSIC = [
+  { name: "First Spin", tag: "gravity, sideways", par: 2,
+    start: [1,4,0], goal: [2,1,0],
+    walls: [[3,0,0],[3,2,0],[4,2,0],[2,3,0],[4,3,0]],
+    direction: "Spin swings gravity sideways. Roll along the floor first, then spin again to climb the column under the goal." },
+  { name: "The Flip", tag: "tip it over", par: 3,
+    start: [1,4,0], goal: [0,4,0],
+    walls: [[3,0,0],[2,1,0],[4,1,0],[0,3,0],[4,3,0],[2,4,0],[3,4,0]],
+    direction: "The slab's secret: tip it over twice and gravity reverses — the first tip points gravity through the thin side, so the marble doesn't slide sideways on the way." },
+  { name: "Over and Back", tag: "flip, slide, drop", par: 4,
+    start: [2,4,0], goal: [0,3,0],
+    walls: [[1,0,0],[2,0,0],[4,1,0],[0,2,0],[1,2,0],[3,3,0],[3,4,0]],
+    direction: "Flip gravity first, ride the top edge across, then let the far column drop you onto the goal." },
+  { name: "The Long Edge", tag: "around the rim", par: 5,
+    start: [1,2,0], goal: [3,3,0],
+    walls: [[4,0,0],[3,1,0],[2,2,0],[3,2,0],[4,2,0],[0,3,0],[0,4,0]],
+    direction: "The direct column is walled off. Flip, then walk the marble around the rim — every spin is a new downhill." },
+  { name: "Thin Ice", tag: "one cell thick, no mercy", par: 6,
+    start: [1,1,0], goal: [3,4,0],
+    walls: [[0,1,0],[2,1,0],[3,1,0],[4,2,0],[2,3,0],[1,4,0],[2,4,0]],
+    direction: "Flip first, then spiral: left, down, right, up. Each wall is a floor waiting for its turn." }
+];
+
+/* Chapter 2 levels (2 x 5 x 5), pars 4-12 staircase. The first
+   five are the original 2-Thick set; pars 8-12 were generated for
+   the campaign. Every level has a unique shortest line and a
+   lane-hop is required for par — unsolvable without one at all. */
+var LEVELS_THICK = [
+  { name: "Two Lanes", tag: "tip once, change lanes", par: 4,
+    start: [3,0,0], goal: [0,3,0],
+    walls: [[2,0,0],[2,1,0],[1,2,0],[4,2,0],[1,3,0],[3,3,0],[4,4,0],[1,1,1],[2,1,1],[3,1,1]],
+    direction: "One tip toward you and gravity points through the slab — the marble slides into the other depth lane. Hop lanes, spin twice to hop back further along, then tip up the goal column." },
+  { name: "No Way Through", tag: "the goal lives in the other lane", par: 6,
+    start: [3,4,0], goal: [1,0,1],
+    walls: [[1,0,0],[3,0,0],[0,1,0],[2,2,0],[0,3,0],[2,3,0],[3,3,0],[3,0,1],[2,1,1],[0,2,1],[1,3,1],[2,4,1]],
+    direction: "The goal sits in the other lane — without lane-hopping this level cannot be solved at all. Hop in, drop down the front lane, hop back, and approach from behind." },
+  { name: "Lane by Lane", tag: "hop, cross, hop back", par: 7,
+    start: [4,0,0], goal: [4,4,0],
+    walls: [[3,0,0],[4,2,0],[1,3,0],[3,4,0],[1,0,1],[2,1,1],[4,1,1],[2,2,1],[0,3,1],[1,4,1]],
+    direction: "Every leg of this route is a lane-hop: cross in the front lane, climb in the back, cross again, and drop into the goal from the other side." },
+  { name: "Crosscurrent", tag: "eight turns · four hops", par: 8,
+    start: [4,1,1], goal: [3,1,1],
+    walls: [[0,4,0],[1,2,0],[1,3,0],[2,0,1],[2,3,1],[2,4,1],[3,0,1],[3,3,1],[3,4,1],[4,4,1]],
+    direction: "Hop first with Tip ▲, then spin the long way round. Four of the eight turns change lanes — the goal only opens from the other side." },
+  { name: "Five Hops", tag: "nine turns, five lane changes", par: 9,
+    start: [0,3,0], goal: [1,1,1],
+    walls: [[1,0,0],[2,1,0],[3,1,0],[1,4,0],[2,4,0],[4,4,0],[2,1,1],[1,2,1],[0,3,1]],
+    direction: "Five of the nine turns change lanes. Hop first, ride the bottom row in the front lane, and keep alternating — the goal is only reachable on a hop." },
+  { name: "Back and Forth", tag: "nine turns · four hops", par: 9,
+    start: [0,3,1], goal: [1,1,1],
+    walls: [[0,1,1],[0,2,1],[0,4,0],[1,1,0],[1,2,0],[1,3,1],[1,4,0],[2,3,0],[3,0,1],[3,2,1],[3,3,1]],
+    direction: "Tip ▲, then straight back Tip ▼ twice: the marble crosses lanes before it crosses the board. Four hops in nine turns." },
+  { name: "The Deep End", tag: "ten turns · no shortcuts", par: 10,
+    start: [0,1,0], goal: [2,0,1],
+    walls: [[1,0,0],[3,0,0],[0,3,0],[1,4,0],[3,4,0],[1,0,1],[3,0,1],[2,1,1],[3,1,1],[2,2,1],[0,3,1],[3,3,1]],
+    direction: "The full rhythm: hop, climb, cross, hop back. The last move is a hop straight into the goal — end face-on in the wrong lane and you're one lane away, a whole route from home." },
+  { name: "The Ferry", tag: "ten turns · five hops", par: 10,
+    start: [0,3,1], goal: [2,0,0],
+    walls: [[0,4,0],[1,0,0],[1,1,1],[2,0,1],[2,2,0],[2,2,1],[3,0,0],[3,2,1],[4,2,0],[4,3,1],[4,4,0]],
+    direction: "Five of the ten turns are crossings. Start with three Tip ▲ in a row and let the lanes do the travelling." },
+  { name: "Wrong Lane Home", tag: "eleven turns · five hops", par: 11,
+    start: [0,4,0], goal: [3,1,1],
+    walls: [[0,3,1],[1,1,1],[1,2,1],[1,4,0],[2,0,1],[2,2,1],[2,4,1],[3,2,1],[4,0,1],[4,1,0],[4,1,1],[4,2,1]],
+    direction: "Three Tip ▼ to open, and you're still not home: five hops, and the goal sits in the lane you keep leaving." },
+  { name: "The Last Lane", tag: "twelve turns · chapter finale", par: 12,
+    start: [4,4,1], goal: [1,2,1],
+    walls: [[1,0,0],[1,1,1],[1,4,1],[2,0,1],[2,1,0],[3,0,0],[3,0,1],[3,4,1],[4,0,0],[4,1,1],[4,2,0],[4,3,1]],
+    direction: "The chapter finale: twelve turns, four hops, one exact line. Tip ▲, Tip ▼, spin — and don't trust the lane you're in." }
+];
+
+/* Chapter 3 levels (4 x 5 x 5), pars 5-14 staircase. The pars
+   5/7/9 levels are the original depth-4 set; the rest were
+   generated for the campaign. Each has a unique shortest line,
+   visits all four lanes, and needs depth slides for par. */
+var LEVELS_DEEP = [
+  { name: "Four Deep", tag: "22 blocks · 4 lanes", par: 5,
+    start: [4,2,1], goal: [1,1,3],
+    walls: [[0,0,1],[0,0,2],[0,1,2],[0,2,2],[0,2,3],[0,3,3],[1,0,0],[1,0,3],[1,1,0],[1,3,3],[2,0,0],[2,0,2],[2,1,1],[2,4,3],[3,2,0],[3,2,2],[3,3,1],[3,4,1],[3,4,3],[4,1,0],[4,4,0],[4,4,2]],
+    direction: "You start in lane 2, the goal two lanes back in lane 4. Tip through the depth to lane 1 first, shuffle along it, then let a spin drop you through all four lanes onto the goal's row." },
+  { name: "Through the Slab", tag: "six turns · all four lanes", par: 6,
+    start: [0,4,0], goal: [3,2,2],
+    walls: [[0,1,1],[0,2,1],[0,2,2],[0,2,3],[0,3,0],[0,3,3],[1,1,0],[1,1,2],[1,1,3],[1,3,1],[3,0,0],[3,2,0],[3,3,1],[3,3,2],[4,1,3],[4,2,3],[4,3,0],[4,4,0]],
+    direction: "Six turns through all four lanes. Spin ⟳ first, tip through the depth, then spin your way home." },
+  { name: "All Four Lanes", tag: "every lane on the route", par: 7,
+    start: [2,2,1], goal: [1,1,3],
+    walls: [[0,0,2],[0,1,0],[0,1,1],[0,2,3],[1,0,2],[1,1,2],[1,2,1],[2,0,3],[2,1,2],[2,2,3],[2,3,0],[2,3,2],[3,0,1],[3,1,3],[3,3,1],[4,0,0],[4,0,1],[4,1,0],[4,1,2],[4,4,0]],
+    direction: "You start in lane 2 and the goal sits in lane 4, but the route touches all four lanes. Watch the slice volume and the bottom-grid row: they tell you which lane gravity will slide you through next." },
+  { name: "Crossing Over", tag: "eight turns · all four lanes", par: 8,
+    start: [3,4,2], goal: [2,2,2],
+    walls: [[0,0,0],[0,1,3],[0,3,0],[0,4,0],[1,0,2],[1,0,3],[1,2,1],[1,3,0],[1,4,2],[2,1,1],[2,1,2],[2,2,1],[2,3,0],[2,3,1],[2,3,2],[2,3,3],[2,4,1],[2,4,2],[3,0,2],[3,0,3],[3,1,3],[3,3,1],[4,2,2],[4,4,1]],
+    direction: "Tip ▲ through the lanes, spin twice, tip again — every lane is on this route, and far ghosts fade so the next lane reads loud." },
+  { name: "The Deep End II", tag: "nine turns · all four lanes", par: 9,
+    start: [2,1,3], goal: [3,3,1],
+    walls: [[0,2,0],[0,2,2],[0,4,2],[1,1,3],[1,2,0],[1,2,3],[1,3,0],[1,3,1],[2,0,3],[2,2,0],[2,2,3],[2,3,1],[2,3,2],[2,3,3],[2,4,1],[3,0,1],[3,1,1],[4,1,1],[4,1,2],[4,3,0]],
+    direction: "Nine turns from lane 4 to a goal in lane 2, visiting every lane on the way. Far ghosts fade on purpose — read the adjacent lane loud, and turn on Block aids beside Lane aids if you want ghost drop lines and bottom cells." },
+  { name: "The Long Crossing", tag: "ten turns · five depth slides", par: 10,
+    start: [3,0,2], goal: [1,0,2],
+    walls: [[0,2,2],[0,3,0],[0,4,0],[0,4,1],[1,0,1],[1,2,2],[1,4,3],[2,0,2],[2,1,3],[3,0,1],[3,0,3],[3,1,2],[3,1,3],[3,2,3],[3,3,2],[3,3,3],[3,4,2],[3,4,3],[4,0,1],[4,1,1],[4,1,2],[4,2,2]],
+    direction: "Five of the ten turns slide through depth. Open Tip ▼, then let spins drop you lane to lane." },
+  { name: "Deep Water", tag: "eleven turns · five depth slides", par: 11,
+    start: [2,4,0], goal: [3,1,2],
+    walls: [[0,0,0],[0,2,3],[0,3,3],[0,4,0],[1,0,2],[1,1,0],[1,1,1],[1,1,2],[1,2,0],[1,4,0],[2,1,0],[2,2,1],[2,3,0],[2,4,2],[3,0,0],[3,1,0],[3,1,3],[3,2,0],[3,2,1],[3,3,0],[3,3,1],[3,3,2],[3,4,0],[4,3,1]],
+    direction: "Tip ▲, Tip ▼ — in and out of the deep lanes. Eleven turns, five depth slides, one line." },
+  { name: "Undertow", tag: "twelve turns · five depth slides", par: 12,
+    start: [4,2,0], goal: [2,3,3],
+    walls: [[0,1,1],[0,3,2],[0,4,1],[1,0,0],[1,0,2],[1,1,2],[1,2,3],[1,3,1],[1,3,3],[2,0,2],[2,0,3],[2,1,0],[2,1,3],[2,2,3],[2,3,2],[3,3,1],[3,3,2],[4,1,0],[4,2,1],[4,2,2],[4,3,3],[4,4,2]],
+    direction: "Spin ⟲ twice to open and the undertow takes you: five depth slides across all four lanes." },
+  { name: "The Abyss", tag: "thirteen turns · five depth slides", par: 13,
+    start: [4,1,2], goal: [2,2,1],
+    walls: [[0,1,1],[0,3,0],[0,4,1],[1,1,1],[1,2,1],[1,3,2],[1,4,1],[2,0,3],[2,1,2],[2,1,3],[2,2,0],[2,3,1],[2,4,0],[2,4,3],[3,1,1],[3,1,2],[3,3,2],[3,4,1],[4,0,0],[4,1,0],[4,2,3],[4,3,2]],
+    direction: "Four Tip ▲ to open — straight through the slab, again and again. Thirteen turns at the bottom of the board." },
+  { name: "Bottom of the Slab", tag: "fourteen turns · finale", par: 14,
+    start: [4,2,2], goal: [2,1,2],
+    walls: [[0,0,1],[0,1,2],[0,1,3],[0,3,1],[0,3,3],[1,0,1],[1,0,3],[1,2,1],[1,3,0],[1,4,3],[2,1,3],[2,3,2],[2,4,1],[2,4,3],[3,0,2],[3,2,0],[3,2,2],[3,4,2],[4,0,1],[4,3,3],[4,4,1]],
+    direction: "The finale: fourteen turns, five depth slides, all four lanes, one exact line. Everything the slab taught you, at once." }
+];
+
+/* Chapter registry: a chapter is dimensions + levels + its place
+   in the campaign; everything else (physics, solver, rendering,
+   input) is shared. DIM / LEVELS are the live chapter's values,
+   swapped by switchChapter(). offset = levels before this
+   chapter, so HUD/drawer numbers run 1-25 across the campaign. */
+var CHAPTERS = {
+  classic: { id: "classic", num: 1, label: "Classic", depth: 1, offset: 0,
+             dims: [5, 5, 1], levels: LEVELS_CLASSIC },
+  thick:   { id: "thick",   num: 2, label: "2-Thick", depth: 2, offset: 5,
+             dims: [5, 5, 2], levels: LEVELS_THICK },
+  deep:    { id: "deep",    num: 3, label: "4-Deep",  depth: 4, offset: 15,
+             dims: [5, 5, 4], levels: LEVELS_DEEP }
+};
+var CHAPTER_ORDER = ["classic", "thick", "deep"];
+var TOTAL_LEVELS = 25;
+var chapterId = "classic"; /* campaign starts at Depth 1 (resume may move it) */
+var CHAPTER = CHAPTERS[chapterId];
+var DIM = CHAPTER.dims;
+var LEVELS = CHAPTER.levels;
+var chapterLevelIndex = { classic: 0, thick: 0, deep: 0 }; /* remembered per chapter */
+function globalLevelNumber() { return CHAPTER.offset + levelIndex + 1; }
+
+function neg(v) { return [-v[0], -v[1], -v[2]]; }
+/* Each move returns the new basis [R, U, V]. */
+var MOVES = {
+  spin_cw:   function (b) { return [b[1], neg(b[0]), b[2]]; },
+  spin_ccw:  function (b) { return [neg(b[1]), b[0], b[2]]; },
+  tip_right: function (b) { return [neg(b[2]), b[1], b[0]]; },
+  tip_left:  function (b) { return [b[2], b[1], neg(b[0])]; },
+  tip_up:    function (b) { return [b[0], neg(b[2]), b[1]]; },
+  tip_down:  function (b) { return [b[0], b[2], neg(b[1])]; }
+};
+/* Input-language labels (pull-the-slab): internal tip_left is what a
+   rightward swipe / ▶ button does, tip_up is a downward pull, etc. */
+var MOVE_LABEL = {
+  spin_cw: "Spin ⟳", spin_ccw: "Spin ⟲",
+  tip_left: "Tip ▶", tip_right: "Tip ◀",
+  tip_up: "Tip ▼", tip_down: "Tip ▲"
+};
+
+var levelIndex = 0;
+var LEVEL = LEVELS[0];
+var WALLSET = {};
+function buildWallset() {
+  WALLSET = {};
+  LEVEL.walls.forEach(function (w) { WALLSET[w.join(",")] = true; });
+}
+function isWall(x, y, z) { return !!WALLSET[x + "," + y + "," + z]; }
+function inBounds(x, y, z) {
+  return x >= 0 && x < DIM[0] && y >= 0 && y < DIM[1] && z >= 0 && z < DIM[2];
+}
+function sameCell(a, b) { return a[0] === b[0] && a[1] === b[1] && a[2] === b[2]; }
+
+/* Slide the marble along gravity (-U). Returns {path, win}. */
+function slidePath(pos, basis) {
+  var g = neg(basis[1]);
+  var path = [pos.slice()];
+  var p = pos.slice();
+  if (sameCell(p, LEVEL.goal)) return { path: path, win: true };
+  while (true) {
+    var n = [p[0] + g[0], p[1] + g[1], p[2] + g[2]];
+    if (!inBounds(n[0], n[1], n[2]) || isWall(n[0], n[1], n[2])) break;
+    p = n; path.push(n.slice());
+    if (sameCell(p, LEVEL.goal)) return { path: path, win: true };
+  }
+  return { path: path, win: false };
+}
+
+/* BFS solver from any live state: shortest move list to a win.
+   Used for staged hints so they are always correct from here. */
+function solveFrom(cell, basis, forbidDepthSlide) {
+  function key(c, b) { return c.join(",") + "|" + b.map(function (v) { return v.join(","); }).join(";"); }
+  var startKey = key(cell, basis);
+  var dist = {}; dist[startKey] = 0;
+  var parent = {}, pmove = {}, states = {};
+  states[startKey] = { cell: cell.slice(), basis: basis };
+  var queue = [startKey];
+  while (queue.length) {
+    var k = queue.shift();
+    var st = states[k], d = dist[k];
+    var names = Object.keys(MOVES);
+    for (var i = 0; i < names.length; i++) {
+      var nb = MOVES[names[i]](st.basis);
+      var res = slidePath(st.cell, nb);
+      var end = res.path[res.path.length - 1];
+      /* Self-check only: prove thick levels need lane-hops for par. */
+      if (forbidDepthSlide && end[2] !== st.cell[2]) continue;
+      if (res.win) {
+        var moves = [names[i]], cur = k;
+        while (parent[cur]) { moves.push(pmove[cur]); cur = parent[cur]; }
+        return moves.reverse();
+      }
+      var nk = key(end, nb);
+      if (!(nk in dist)) {
+        dist[nk] = d + 1; parent[nk] = k; pmove[nk] = names[i];
+        states[nk] = { cell: end, basis: nb };
+        queue.push(nk);
+      }
+    }
+  }
+  return null;
+}
+
+/* ---------------- State ---------------- */
+var IDENTITY = [[1,0,0],[0,1,0],[0,0,1]];
+var basis = IDENTITY.map(function (v) { return v.slice(); });
+var marbleCell = LEVEL.start.slice();
+var marblePos = LEVEL.start.slice(); /* float pos for rendering */
+var moveCount = 0;
+var busy = false, won = false;
+var queuedMove = null;
+var undoStack = [];
+var best = { classic: {}, thick: {}, deep: {} }; /* chapterId -> levelIndex -> {moves, star} */
+var resetGen = 0;
+var anim = null;      /* {from, move, t0, dur} rotation */
+var slideAnim = null; /* {path, t0, dur, win} */
+var captureAnim = null;
+var squash = null, shake = null, goalFlare = null;
+var dust = [], confetti = [], trail = [];
+/* Three independent depth-aid toggles, all kept across levels,
+   chapters and sessions: mainAids (current lane volume, bottom
+   grid, marble + goal cells/drop lines) defaults ON; objectAids
+   (ghost blocks' drop lines + bottom cells) defaults OFF;
+   colorDepth (ghosts + slice volume tinted by front-to-back depth
+   order instead of violet/ice-cyan) defaults OFF. */
+var settings = { sound: true, haptics: true, mainAids: true,
+                 objectAids: false, colorDepth: false };
+/* Ghost blocks use the locked Ghost A language: violet dashed
+   outline, distance fade, and (with Block depth aids on) a drop
+   line to the violet bottom cell — adjacent lane only at depth 4. */
+/* ---------------- Persistence (on-device) ----------------
+   One versioned localStorage key: best/stars per level, settings,
+   resume point (chapter + level + settled board state) and whether
+   the tutorial has been seen. Every read is validated field by
+   field — a corrupt or stale save falls back to defaults instead
+   of breaking the game — and every write is best-effort. */
+var SAVE_KEY = "marble-squared-v1";
+/* One seen flag per chapter tutorial (Levels 1 / 6 / 16). Saves
+   from before chapter tutorials carry a single tutorialSeen flag;
+   that migrates to Chapter 1 seen, so returning players still get
+   the Depth 2 and Depth 4 intros on first entry. */
+var tutorialsSeen = { classic: false, thick: false, deep: false };
+var resumePoint = null; /* {chapter, level, state|null} */
+function validBasis(b) {
+  if (!Array.isArray(b) || b.length !== 3) return false;
+  var axes = {};
+  for (var i = 0; i < 3; i++) {
+    var v = b[i];
+    if (!Array.isArray(v) || v.length !== 3) return false;
+    var nz = -1;
+    for (var j = 0; j < 3; j++) {
+      if (v[j] === 1 || v[j] === -1) { if (nz !== -1) return false; nz = j; }
+      else if (v[j] !== 0) return false;
+    }
+    if (nz === -1 || axes[nz]) return false;
+    axes[nz] = true;
+  }
+  return true;
+}
+function validCell(c, dims) {
+  return Array.isArray(c) && c.length === 3 && c.every(function (v, i) {
+    return Number.isInteger(v) && v >= 0 && v < dims[i];
+  });
+}
+function loadSave() {
+  var raw = null;
+  try { raw = window.localStorage.getItem(SAVE_KEY); } catch (err) {}
+  if (!raw) return;
+  var data;
+  try { data = JSON.parse(raw); } catch (err) { return; }
+  if (!data || typeof data !== "object") return;
+  CHAPTER_ORDER.forEach(function (id) {
+    var saved = data.best && data.best[id];
+    if (!saved || typeof saved !== "object") return;
+    CHAPTERS[id].levels.forEach(function (lv, i) {
+      var rec = saved[i];
+      if (rec && Number.isInteger(rec.moves) && rec.moves >= 1 && rec.moves <= 999) {
+        best[id][i] = { moves: rec.moves, star: !!rec.star };
+      }
+    });
+  });
+  if (data.settings && typeof data.settings === "object") {
+    ["sound", "haptics", "mainAids", "objectAids", "colorDepth"].forEach(function (k) {
+      if (typeof data.settings[k] === "boolean") settings[k] = data.settings[k];
+    });
+  }
+  if (data.tutorialsSeen && typeof data.tutorialsSeen === "object") {
+    CHAPTER_ORDER.forEach(function (id) {
+      tutorialsSeen[id] = data.tutorialsSeen[id] === true;
+    });
+  } else if (data.tutorialSeen === true) {
+    tutorialsSeen.classic = true;
+  }
+  var r = data.resume;
+  if (r && CHAPTERS[r.chapter] && Number.isInteger(r.level) &&
+      r.level >= 0 && r.level < CHAPTERS[r.chapter].levels.length) {
+    resumePoint = { chapter: r.chapter, level: r.level, state: null };
+    var st = r.state, ch = CHAPTERS[r.chapter], lv = ch.levels[r.level];
+    if (st && validBasis(st.basis) && validCell(st.cell, ch.dims) &&
+        Number.isInteger(st.moves) && st.moves >= 0 && st.moves <= 999 &&
+        !lv.walls.some(function (w) { return sameCell(w, st.cell); }) &&
+        !sameCell(lv.goal, st.cell)) {
+      resumePoint.state = {
+        basis: st.basis.map(function (v) { return v.slice(); }),
+        cell: st.cell.slice(), moves: st.moves
+      };
+    }
+  }
+}
+function persist() {
+  try {
+    window.localStorage.setItem(SAVE_KEY, JSON.stringify({
+      best: best, settings: settings,
+      tutorialsSeen: tutorialsSeen,
+      tutorialSeen: tutorialsSeen.classic, resume: resumePoint
+    }));
+  } catch (err) { /* storage full/blocked: game continues in-session */ }
+}
+/* Remember where the player is; state is the settled board (after a
+   slide/undo), or null for a fresh level start. */
+function saveResume(state) {
+  resumePoint = { chapter: chapterId, level: levelIndex, state: state || null };
+  persist();
+}
+loadSave();
+var reducedMotion = window.matchMedia &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var ROT_MS = reducedMotion ? 50 : 380;
+var SLIDE_MS = reducedMotion ? 14 : 88; /* per cell */
+
+/* Regression guard: all 25 levels must still solve in exactly par from
+   its opening drop. Runs once at startup; a broken level edit warns
+   in the console instead of silently shipping an impossible par. */
+function selfCheckLevels() {
+  CHAPTER_ORDER.forEach(function (id) {
+    var chapter = CHAPTERS[id];
+    DIM = chapter.dims;
+    chapter.levels.forEach(function (lv, i) {
+      LEVEL = lv; buildWallset();
+      var drop = slidePath(lv.start, IDENTITY);
+      var from = drop.path[drop.path.length - 1];
+      var line = solveFrom(from, IDENTITY);
+      if (!line || line.length !== lv.par) {
+        console.warn("Marble Squared [" + id + "]: level " + (i + 1) +
+          " (" + lv.name + ") solves in " + (line ? line.length : "no") +
+          " moves, par says " + lv.par);
+      }
+      if (id === "thick" || id === "deep") {
+        var noHop = solveFrom(from, IDENTITY, true);
+        if (noHop && noHop.length <= lv.par) {
+          console.warn("Marble Squared [" + id + "]: level " + (i + 1) +
+            " (" + lv.name + ") reaches par without a lane-hop");
+        }
+      }
+    });
+  });
+  DIM = CHAPTER.dims; LEVEL = LEVELS[levelIndex]; buildWallset(); /* no side effects */
+}
+
+/* ---------------- Sound + haptics (synthesized) ---------------- */
+var audioCtx = null, masterGain = null, userInteracted = false;
+function ensureAudio() {
+  userInteracted = true;
+  if (!settings.sound) return;
+  try {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.9;
+      masterGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  } catch (err) { audioCtx = null; }
+}
+document.addEventListener("pointerdown", ensureAudio, true);
+document.addEventListener("keydown", ensureAudio, true);
+function tone(freq, dur, type, vol, slideTo, delay) {
+  if (!settings.sound || !audioCtx || audioCtx.state !== "running") return;
+  try {
+    var t0 = audioCtx.currentTime + (delay || 0);
+    var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, t0);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t0 + dur);
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(vol, t0 + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain); gain.connect(masterGain);
+    osc.start(t0); osc.stop(t0 + dur + 0.05);
+  } catch (err) { /* audio must never break game flow */ }
+}
+function noiseBurst(dur, filterFreq, vol, q) {
+  if (!settings.sound || !audioCtx || audioCtx.state !== "running") return;
+  try {
+    var t0 = audioCtx.currentTime;
+    var len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+    var buffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    var data = buffer.getChannelData(0);
+    for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    var src = audioCtx.createBufferSource(); src.buffer = buffer;
+    var filter = audioCtx.createBiquadFilter();
+    filter.type = "bandpass"; filter.frequency.value = filterFreq; filter.Q.value = q || 0.9;
+    var gain = audioCtx.createGain();
+    gain.gain.setValueAtTime(0, t0);
+    gain.gain.linearRampToValueAtTime(vol, t0 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(filter); filter.connect(gain); gain.connect(masterGain);
+    src.start(t0);
+  } catch (err) { /* audio must never break game flow */ }
+}
+function vibrate(pattern) {
+  if (!settings.haptics || !userInteracted) return;
+  try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (err) {}
+}
+function rotateSound(isSpin) {
+  noiseBurst(isSpin ? 0.22 : 0.3, isSpin ? 900 : 600, 0.1, 0.7);
+  tone(isSpin ? 520 : 370, 0.07, "triangle", 0.045, isSpin ? 760 : 530);
+}
+function rollTick() { noiseBurst(0.035, 2100, 0.045, 2.2); tone(1250, 0.03, "sine", 0.022, 900); }
+function thock(cells) {
+  var k = Math.min(3, cells);
+  tone(210 - k * 32, 0.16 + k * 0.03, "sine", 0.16 + k * 0.07, 62);
+  noiseBurst(0.07, 480, 0.08 + k * 0.035, 1.1);
+}
+function winSound() {
+  [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) {
+    tone(f, 0.34, "triangle", 0.14, null, 0.07 + i * 0.11);
+    tone(f * 2, 0.2, "sine", 0.035, null, 0.07 + i * 0.11);
+  });
+}
+function uiClick() { tone(880, 0.05, "triangle", 0.055, 660); }
+</script>
+<script>
+"use strict";
+/* ---------------- Rendering ----------------
+   View coords: A along R (screen right), B along U (screen up),
+   C along V (toward viewer). Cabinet projection with a big depth
+   step: the front lane sits down-left, each step back shifts
+   up-right by about half a cell, so the two lanes never overlap
+   into ambiguity. Depth language (the original style, sharpened):
+   highlight hierarchy — face tints stay faint, and the only
+   bright thing is the marble's slice as a translucent 3D volume:
+   a glowing glass slab one cell thick (front/back faces, side
+   walls, connecting edges, soft fill), never a flat highlighted
+   grid plane, and with no grid lines inside it — the volume
+   itself says "your slice". Grid lines outside the current slice
+   are quieted to a whisper; every other lane frame and face
+   tint is faint,
+   thin and low-alpha. The volume is centered on the
+   marble's live slice coordinate — exactly the physics slice,
+   one cell thick along the viewer axis in every orientation.
+   Its color never changes: one ice-cyan in every orientation and
+   at every depth, face-on (slice = depth lane) and edge-on (slice
+   = column/row plane spanning every lane) alike. Color means
+   "your slice"; which lane that is reads from the volume's
+   position, the orient chip and the bottom grid.
+   Through a tip it dims, then fades in on the new slice, never
+   two bright volumes at once.
+   Blocks in the marble's slice are solid violet, blocks in any
+   other slice are dashed violet ghosts offset behind. The
+   goal is always a solid green disc whose green outer ring is
+   solid in the marble's slice and dashed in another. The slab's own bottom
+   face carries a quiet slate bottom grid (graph paper in
+   perspective: rows are depth lanes, columns positions along the
+   slab) with dashed drop lines from marble and goal to their
+   orange/green bottom cells — the reference plane for depth is
+   the board's bottom itself, never a separate plane below it.
+   Everything (blocks, goal,
+   shadows) is painter-sorted
+   by depth, so a front block can occlude a ghost behind it and
+   lane membership is always readable. Face-on (V = ±z): 5x5
+   square, both lane planes framed. Edge-on (V = ±x or ±y): thin
+   profile with the depth slices fanned out diagonally.
+
+   Camera: one middle diagonal at moderate zoom (PROJECTION below),
+   chosen by comparing angles live on the same board. It names a
+   face-on diagonal and an edge-on diagonal (horizontal strip /
+   vertical strip); through a tip the diagonal and scale cap morph
+   between them with the rotation's easing. layoutCamera() fits and
+   centers the projected bbox every frame, so the slab fills the
+   stage without clipping. */
+var canvas = document.getElementById("game");
+var ctx = canvas.getContext("2d");
+var stageEl = document.getElementById("stage");
+var viewW = 300, viewH = 300, cellPx = 56, baseCellPx = 56;
+/* Live projection for this frame, set by layoutCamera() in draw(). */
+var depthX = 0.48, depthY = 0.46; /* back-lane offset per C step, in cells */
+var viewOffsetX = 0, viewOffsetY = 0; /* centers the projected bbox */
+var VIEWER = [depthX, depthY, 1]; /* toward-viewer dir in view coords */
+
+var FACES = {
+  "1,0,0": "#f43f5e", "-1,0,0": "#22d3ee",
+  "0,1,0": "#facc15", "0,-1,0": "#3b82f6",
+  "0,0,1": "#e879f9", "0,0,-1": "#cbd5e1"
+};
+function axisOf(v) { return v[0] !== 0 ? 0 : (v[1] !== 0 ? 1 : 2); }
+function extents(b) {
+  return [DIM[axisOf(b[0])], DIM[axisOf(b[1])], DIM[axisOf(b[2])]];
+}
+/* Centered view coords of a local point under a basis. */
+function viewCoords(p, b) {
+  var ext = extents(b), out = [0, 0, 0];
+  for (var i = 0; i < 3; i++) {
+    var ax = axisOf(b[i]);
+    var coord = (b[i][ax] > 0) ? p[ax] : (DIM[ax] - 1 - p[ax]);
+    out[i] = coord - (ext[i] - 1) / 2;
+  }
+  return out;
+}
+function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+/* Rotate centered view coords for a move animation (lands exactly
+   on the to-basis coords at t = 1). */
+function rotateView(v, move, t) {
+  if (!move || t <= 0) return v;
+  var th = easeInOut(Math.min(1, t)) * Math.PI / 2;
+  var c = Math.cos(th), s = Math.sin(th);
+  var A = v[0], B = v[1], C = v[2];
+  switch (move) {
+    case "spin_cw":   return [A * c + B * s, -A * s + B * c, C];
+    case "spin_ccw":  return [A * c - B * s,  A * s + B * c, C];
+    case "tip_right": return [A * c - C * s, B,  A * s + C * c];
+    case "tip_left":  return [A * c + C * s, B, -A * s + C * c];
+    case "tip_up":    return [A, B * c - C * s,  B * s + C * c];
+    case "tip_down":  return [A, B * c + C * s, -B * s + C * c];
+  }
+  return v;
+}
+function currentDisplay(now) {
+  if (anim) return { basis: anim.from, move: anim.move,
+                     t: Math.max(0, (now - anim.t0) / anim.dur) };
+  return { basis: basis, move: null, t: 0 };
+}
+function toScreen(v) {
+  return [viewW / 2 + viewOffsetX + (v[0] - v[2] * depthX) * cellPx,
+          viewH / 2 + viewOffsetY + (-v[1] + v[2] * depthY) * cellPx];
+}
+function project(p, disp) {
+  return toScreen(rotateView(viewCoords(p, disp.basis), disp.move, disp.t));
+}
+function projectView(v, disp) {
+  return toScreen(rotateView(v, disp.move, disp.t));
+}
+/* The camera. dx/dy = back-lane offset per depth step, in cells;
+   maxScale caps cell size as a multiple of the face-on base (the
+   stage fit in layoutCamera() can still shrink below it). Middle
+   diagonal everywhere, moderate zoom; the edge-on horizontal
+   diagonal is (0.40, 0.50), mirrored for a vertical strip. */
+var PROJECTION = {
+  face:  { dx: 0.48, dy: 0.46, maxScale: 1.08 },
+  edgeH: { dx: 0.40, dy: 0.50, maxScale: 1.25 },
+  edgeV: { dx: 0.50, dy: 0.40, maxScale: 1.25 }
+};
+/* Depth 4: a smaller step per lane, so four lanes fan out about as
+   far as two did (3 steps x 0.40) instead of blowing up the board;
+   lane identity is carried by position, fade and the bottom grid. */
+var PROJECTION_DEEP = {
+  face:  { dx: 0.40, dy: 0.38, maxScale: 1.02 },
+  edgeH: { dx: 0.34, dy: 0.44, maxScale: 1.15 },
+  edgeV: { dx: 0.44, dy: 0.34, maxScale: 1.15 }
+};
+
+function mixProjection(a, b, t) {
+  return { dx: lerp(a.dx, b.dx, t), dy: lerp(a.dy, b.dy, t),
+           maxScale: lerp(a.maxScale, b.maxScale, t) };
+}
+/* The projection for one resting orientation, from its extents:
+   face-on (thin axis toward viewer, ext[2] <= 2) uses the face
+   diagonal; edge-on (ext[2] = 5) the strip diagonal. */
+function projectionFor(ext) {
+  var P = DIM[2] >= 4 ? PROJECTION_DEEP : PROJECTION;
+  /* Face-on the depth axis is the thin one (ext[2] = thickness);
+     edge-on a 5-axis points at the viewer (ext[2] = 5). */
+  if (ext[2] < 5) return P.face;
+  return ext[0] >= ext[1] ? P.edgeH : P.edgeV;
+}
+/* This frame's projection: at rest, the orientation's own; during a
+   rotation, interpolated toward the target orientation's with the
+   rotation's easing, so angle and scale morph with the slab and
+   land exactly on the resting values — no jump at either end. */
+function currentProjection(disp) {
+  var from = projectionFor(extents(disp.basis));
+  if (!disp.move) return from;
+  var to = projectionFor(extents(MOVES[disp.move](disp.basis)));
+  return mixProjection(from, to, easeInOut(Math.min(1, Math.max(0, disp.t))));
+}
+/* Lay out this frame's camera: apply the projection, pick the cell
+   size that fits the slab's projected bounding box in the stage
+   (capped by the projection's maxScale — base face-on, larger
+   edge-on), and offset so the bounding box is centered. The bbox
+   is continuous through a rotation, so the scale breathes smoothly
+   instead of clipping corners or jumping. */
+/* The bottom grid lives on the slab's bottom face itself: the
+   plane B = -eB in view coords, spanning A (columns, positions
+   along the slab) by C (rows, depth slices — face-on, the two
+   lanes). It is part of the slab geometry, projected and rotated
+   with it like every other face, so there is no separate plane
+   below the board and the camera fit needs no extra room for it:
+   its corners are slab corners. In this cabinet projection the
+   bottom face points away from the viewer (the top face is the
+   visible one), so the grid is drawn x-ray style over the lower
+   board, under the blocks — that is what makes its rows readable
+   as the board's bottom grid instead of a hidden sliver. A drop
+   line from marble/goal to its bottom cell is vertical on screen
+   at rest, landing in the cell directly beneath it. */
+function bottomPoint(disp, ext, a, c) {
+  return projectView([a, -ext[1] / 2, c], disp);
+}
+/* Bottom-cell center for a view position, clamped inside the
+   bottom face so the highlight never spills past its edges. */
+function bottomCellCenter(ext, view) {
+  return [Math.max(-ext[0] / 2 + 0.5, Math.min(ext[0] / 2 - 0.5, view[0])),
+          Math.max(-ext[2] / 2 + 0.5, Math.min(ext[2] / 2 - 0.5, view[2]))];
+}
+function layoutCamera(disp, ext) {
+  var proj = currentProjection(disp);
+  depthX = proj.dx; depthY = proj.dy;
+  VIEWER = [depthX, depthY, 1];
+  var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (var a = -1; a <= 1; a += 2) for (var b = -1; b <= 1; b += 2)
+    for (var c = -1; c <= 1; c += 2) {
+      var v = rotateView([a * ext[0] / 2, b * ext[1] / 2, c * ext[2] / 2],
+                         disp.move, disp.t);
+      var x = v[0] - v[2] * depthX, y = -v[1] + v[2] * depthY;
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (y < minY) minY = y; if (y > maxY) maxY = y;
+    }
+  /* No extra fit room for the bottom grid: it is the slab's bottom
+     face, already inside this bounding box. */
+  cellPx = Math.min(
+    baseCellPx * proj.maxScale,
+    (viewW - 20) / (maxX - minX),
+    (viewH - 48) / (maxY - minY));
+  viewOffsetX = -(minX + maxX) / 2 * cellPx;
+  viewOffsetY = -(minY + maxY) / 2 * cellPx;
+}
+function resize() {
+  var r = stageEl.getBoundingClientRect();
+  viewW = Math.max(200, r.width); viewH = Math.max(200, r.height);
+  var dpr = Math.min(2.5, window.devicePixelRatio || 1);
+  canvas.width = Math.round(viewW * dpr);
+  canvas.height = Math.round(viewH * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  /* Base cell size leaves margin around the face-on board
+     (5 + 2*0.48 = 5.96 cells wide, 5 + 2*0.46 = 5.92 tall in
+     2-Thick). Every footprint — face-on, edge-on strips,
+     mid-rotation diagonals — is then fitted and centered per frame
+     by layoutCamera(), up to the projection's maxScale cap. */
+  baseCellPx = Math.min(viewW / 6.45, viewH / 6.15, 96);
+  cellPx = baseCellPx;
+}
+window.addEventListener("resize", resize);
+
+function hexA(hex, a) {
+  var n = parseInt(hex.slice(1), 16);
+  return "rgba(" + (n >> 16 & 255) + "," + (n >> 8 & 255) + "," + (n & 255) + "," + a + ")";
+}
+function poly(pts, fill, stroke, width, dash) {
+  ctx.beginPath();
+  pts.forEach(function (p, i) { i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); });
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) {
+    ctx.strokeStyle = stroke; ctx.lineWidth = width || 2;
+    ctx.setLineDash(dash || []); ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+function roundRectPath(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/* ---------- Depth helpers ----------
+   By default one color per role, no lane identity colors: the
+   slice volume is ice-cyan, ghosts violet, the goal ring green,
+   and lanes are told apart by position, the orient chip's lane
+   number and the bottom grid. The optional Color depth toggle
+   (off by default) instead tints ghosts and the slice volume by
+   current depth order — front slice first — re-assigned as the
+   slab turns, so color means screen depth, never lane identity. */
+function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+function lerp(a, b, t) { return a + (b - a) * t; }
+function rgbCss(c, alpha) {
+  return "rgba(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," +
+    Math.round(c[2]) + "," + (alpha === undefined ? 1 : alpha) + ")";
+}
+/* The slice volume's one color: ice-cyan, in all orientations and
+   depths. Face-on the slice is a depth lane, edge-on a column/row
+   plane spanning every lane — same cyan either way, so a sideways
+   tip never looks like a lane change (or a color with no meaning).
+   Which lane/column/row it is reads from its position and the
+   orient chip. Ghosts and the goal ring likewise keep one hue. */
+var SLICE_RGB = [34, 211, 238];  /* ice-cyan #22d3ee */
+var GHOST_RGB = [167, 139, 250]; /* violet, matching solid blocks */
+/* Color depth palette, front to back: the front slice keeps the
+   familiar ice-cyan, then violet (today's ghost hue), pink, amber
+   and coral toward the back. Four entries cover the four depth
+   lanes face-on; the fifth is the back slice edge-on, where the
+   viewer axis runs through 5 column/row slices. */
+var DEPTH_RGB = [
+  [34, 211, 238],   /* 1 front: ice-cyan #22d3ee */
+  [167, 139, 250],  /* 2: violet #a78bfa */
+  [244, 114, 182],  /* 3: pink #f472b6 */
+  [251, 191, 36],   /* 4: amber #fbbf24 */
+  [248, 113, 113]   /* 5 back (edge-on only): coral #f87171 */
+];
+/* Front-to-back rank of a cell's slice under a basis: 0 = front
+   (largest viewer-axis coordinate C, the down-left lane), 1 = the
+   row behind it, and so on. Recomputed from the live basis, so a
+   flip that brings another lane to the front re-colors it 1. */
+function depthRank(cell, b) {
+  var ext = extents(b);
+  var rank = Math.round((ext[2] - 1) / 2 - viewCoords(cell, b)[2]);
+  return Math.max(0, Math.min(DEPTH_RGB.length - 1, rank));
+}
+function mixRgb(a, b, t) {
+  return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+}
+/* A cell's depth-order color, crossfaded through a rotation toward
+   the rank it will hold in the target orientation — the same
+   interpolation solidity uses, so colors blend as slices trade
+   places instead of popping at the basis switch. */
+function depthColor(cell, disp, target) {
+  var rgb = DEPTH_RGB[depthRank(cell, disp.basis)];
+  if (!target) return rgb;
+  return mixRgb(rgb, DEPTH_RGB[depthRank(cell, target.basis)], target.tEase);
+}
+var GOAL_RING_RGB = [74, 222, 128]; /* green, matching the disc */
+/* How close a cell's depth slice is to the marble's slice: 1 = same
+   slice (drawn solid), 0.15 = one slice away (dashed ghost), 0 =
+   further. Interpolated across a rotation toward the target
+   orientation's slice so solid/ghost crossfades, never pops. */
+function sliceProximity(cellC, laneC) {
+  return clamp01(1 - Math.abs(cellC - laneC) * 0.85);
+}
+function nearFactor(cell, disp, laneC, target) {
+  var near = sliceProximity(viewCoords(cell, disp.basis)[2], laneC);
+  if (!target) return near;
+  var nearTo = sliceProximity(viewCoords(cell, target.basis)[2], target.laneC);
+  return lerp(near, nearTo, target.tEase);
+}
+function dot3(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+
+/* Solidity 0..1 from slice proximity: same slice = 1 (solid),
+   one slice away or more = 0 (ghost). Mid-rotation values crossfade
+   the two styles. Blocks and the goal share this one rule, so the
+   goal's lane reads exactly like a block's. */
+function solidity(near) { return clamp01((near - 0.15) / 0.85); }
+
+/* Highlight transition: when a tip changes which axis the slices
+   run along, the active highlight dims through the rotation and
+   fades back in on the new slice after the basis switch, so the
+   bright frame never pops from one lane/plane to another and two
+   frames are never bright together. Spins keep the same slices,
+   so their highlight stays put. highlightFadeT0 is stamped by
+   doMove() at the switch; anim.highlightFrom carries the current
+   scale into a rotation so queued moves stay continuous. */
+var highlightFadeT0 = 0; bottomFadeT0 = 0;
+function highlightScale(now, disp) {
+  if (anim) {
+    var toBasis = MOVES[anim.move](anim.from);
+    if (axisOf(toBasis[2]) === axisOf(anim.from[2])) return 1;
+    var from = anim.highlightFrom === undefined ? 1 : anim.highlightFrom;
+    return lerp(from, 0.3, easeInOut(clamp01(disp.t)));
+  }
+  if (highlightFadeT0) {
+    var ft = (now - highlightFadeT0) / (reducedMotion ? 60 : 240);
+    if (ft >= 1) { highlightFadeT0 = 0; bottomFadeT0 = 0; return 1; }
+    return lerp(0.3, 1, easeInOut(Math.max(0, ft)));
+  }
+  return 1;
+}
+
+/* Bottom-grid transition, same idea: the grid is painted on
+   whichever face is underneath. A tip about the up axis keeps the
+   same bottom face, so the grid simply rotates with the slab and
+   lands exactly on the new bottom. Any other move turns the old
+   bottom into a side/front face and brings a new face underneath,
+   so the grid dims as the old bottom turns away and fades back in
+   on the new bottom after the basis switch — never popping from
+   one face to another. bottomFadeT0 is stamped by doMove() at the
+   switch; anim.bottomFrom carries the current alpha into a
+   rotation so queued moves stay continuous. */
+var bottomFadeT0 = 0;
+function bottomGridAlpha(now, disp) {
+  if (anim) {
+    var from = anim.bottomFrom === undefined ? 1 : anim.bottomFrom;
+    var toBasis = MOVES[anim.move](anim.from);
+    var sameBottom = toBasis[1].join(",") === anim.from[1].join(",");
+    return lerp(from, sameBottom ? 1 : 0.12,
+                easeInOut(clamp01(disp.t)));
+  }
+  if (bottomFadeT0) {
+    var ft = (now - bottomFadeT0) / (reducedMotion ? 60 : 240);
+    if (ft >= 1) { bottomFadeT0 = 0; return 1; }
+    return lerp(0.12, 1, easeInOut(Math.max(0, ft)));
+  }
+  return 1;
+}
+
+/* A ghost's tint: violet by default, the solid blocks' hue dashed
+   — same block, other slice. With Color depth on, the ghost takes
+   its slice's front-to-back depth-order color instead. Distance
+   fade (below) applies either way. */
+/* Lane distance of a cell from the marble's slice (1 = adjacent
+   lane, 3 = far lane at depth 4), interpolated through a rotation. */
+function sliceDistance(cell, disp, laneC, target) {
+  var d = Math.abs(viewCoords(cell, disp.basis)[2] - laneC);
+  if (target) {
+    d = lerp(d, Math.abs(viewCoords(cell, target.basis)[2] - target.laneC),
+             target.tEase);
+  }
+  return d;
+}
+/* Ghost A distance fade: ghosts fade with lane distance so the
+   adjacent lane (the one you can hop into next) reads loudest and
+   far lanes whisper. */
+function ghostFade(dist) {
+  if (dist <= 1) return 1;
+  if (dist <= 2) return lerp(1, 0.55, dist - 1);
+  return lerp(0.55, 0.34, Math.min(1, dist - 2));
+}
+function ghostTint(cell, disp, target) {
+  return settings.colorDepth ? depthColor(cell, disp, target) : GHOST_RGB;
+}
+
+function drawBlock(at, near, cell, centerView, disp, target, fade) {
+  var solid = solidity(near);
+  var w = cellPx * 0.78, h = cellPx * 0.78, r = cellPx * 0.17;
+  var x = at[0] - w / 2, y = at[1] - h / 2;
+  if (solid < 1) { /* ghost (Ghost A): dashed violet outline; its
+       drop line + bottom cell — the block depth aids, off by
+       default — are drawn in draw(). */
+    ctx.save(); ctx.globalAlpha = (1 - solid) * (fade === undefined ? 1 : fade);
+    var tint = ghostTint(cell, disp, target);
+    roundRectPath(x, y, w, h, r);
+    ctx.fillStyle = rgbCss(tint, 0.15); ctx.fill();
+    ctx.strokeStyle = rgbCss(tint, 0.95);
+    ctx.lineWidth = Math.max(2, cellPx * 0.04);
+    ctx.setLineDash([cellPx * 0.12, cellPx * 0.09]); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+  if (solid > 0) { /* solid: violet slab, highlight pill, drop shadow */
+    ctx.save(); ctx.globalAlpha = solid;
+    roundRectPath(x, y + cellPx * 0.07, w, h, r);
+    ctx.fillStyle = "rgba(0,0,0,0.38)"; ctx.fill();
+    var grad = ctx.createLinearGradient(0, y, 0, y + h);
+    grad.addColorStop(0, "#a06bff");
+    grad.addColorStop(0.55, "#7c3aed");
+    grad.addColorStop(1, "#5b21b6");
+    roundRectPath(x, y, w, h, r);
+    ctx.fillStyle = grad; ctx.fill();
+    ctx.strokeStyle = "rgba(46,16,101,0.9)";
+    ctx.lineWidth = Math.max(1.5, cellPx * 0.03); ctx.stroke();
+    roundRectPath(x + w * 0.17, y + h * 0.13, w * 0.66, h * 0.3, h * 0.15);
+    ctx.fillStyle = "rgba(196,181,253,0.75)"; ctx.fill();
+    ctx.restore();
+  }
+}
+
+/* The goal, in painter order with the blocks — never forced on top,
+   so a front block can still half-hide it. But the disc itself is
+   always solid bright green, instantly findable; lane membership is
+   carried by the green outer ring (solid = marble's slice,
+   dashed = another slice) and by its green bottom cell. */
+function drawGoal(at, near, now) {
+  var solid = solidity(near);
+  var pulse = reducedMotion ? 0 : Math.sin(now / 320) * 0.05;
+  var gr = cellPx * (0.34 + pulse);
+  ctx.beginPath();
+  ctx.ellipse(at[0], at[1] + gr * 0.95, gr * 0.8, gr * 0.28, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.fill();
+  var glow = ctx.createRadialGradient(at[0], at[1], 2, at[0], at[1], gr * 2.1);
+  glow.addColorStop(0, "rgba(34,197,94,0.5)");
+  glow.addColorStop(1, "rgba(34,197,94,0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(at[0], at[1], gr * 2.1, 0, Math.PI * 2); ctx.fill();
+  /* outer ring: green always, dashed in another slice, solid in
+     yours; crossfades through a rotation as solidity changes */
+  var ringRgb = GOAL_RING_RGB;
+  if (solid < 1) {
+    ctx.save(); ctx.globalAlpha = 1 - solid;
+    ctx.beginPath(); ctx.arc(at[0], at[1], gr + cellPx * 0.1, 0, Math.PI * 2);
+    ctx.strokeStyle = rgbCss(ringRgb, 0.85);
+    ctx.lineWidth = Math.max(2.5, cellPx * 0.05);
+    ctx.setLineDash([cellPx * 0.11, cellPx * 0.08]); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+  if (solid > 0) {
+    ctx.save(); ctx.globalAlpha = solid;
+    ctx.beginPath(); ctx.arc(at[0], at[1], gr + cellPx * 0.1, 0, Math.PI * 2);
+    ctx.strokeStyle = rgbCss(ringRgb, 0.95);
+    ctx.lineWidth = Math.max(2.5, cellPx * 0.05); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(at[0], at[1], gr, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(21,101,52,0.95)"; ctx.fill();
+  ctx.lineWidth = Math.max(3, cellPx * 0.08);
+  ctx.strokeStyle = "#4ade80"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(at[0], at[1], gr * 0.42, 0, Math.PI * 2);
+  ctx.fillStyle = "#bbf7d0"; ctx.fill();
+  if (goalFlare) {
+    var ft = (now - goalFlare.t0) / 650;
+    if (ft < 1) {
+      ctx.beginPath(); ctx.arc(at[0], at[1], gr + ft * cellPx * 1.5, 0, Math.PI * 2);
+      ctx.strokeStyle = "rgba(74,222,128," + (0.85 * (1 - ft)) + ")";
+      ctx.lineWidth = 4 * (1 - ft) + 1; ctx.stroke();
+    } else goalFlare = null;
+  }
+}
+
+/* The marble's slice as a translucent 3D volume: a glowing glass
+   slab exactly one cell thick along C (the viewer axis), centered
+   on the marble's live C coordinate and spanning the full A x B
+   face — i.e. precisely the cells sharing the marble's V
+   coordinate, the physics slice solid blocks collide in. Face-on
+   that face is 5x5 and the box is a depth lane; edge-on it is
+   depth x 5 (4 wide at Depth 4), because a column/row slice
+   spans every lane — wide is correct there, not a bug. Its color
+   is always the same ice-cyan (SLICE_RGB), so tipping sideways
+   widens the box without changing what the color means. Two
+   passes around the blocks: "back" paints the back face, the
+   viewer-facing side walls (segmented into cells, so the lane's
+   thickness and length read at a glance) and the four connecting
+   edges; "front" paints the front face's soft fill over the
+   blocks and a layered glow outline — no grid lines inside the
+   volume — so the solid blocks and
+   marble read as inside the volume. Side-wall alpha follows how
+   much the wall faces the viewer, so walls fade in/out smoothly
+   through a rotation instead of popping. strength is hiScale:
+   full at rest, dimmed through a tip, faded in on the new slice. */
+function drawLaneVolume(disp, ext, laneC, rgb, strength, phase) {
+  if (strength <= 0.01) return;
+  var eA = ext[0] / 2, eB = ext[1] / 2;
+  var half = [eA, eB, 0.5], center = [0, 0, laneC];
+  function pt(a, b, c) { return projectView([a, b, c], disp); }
+  function facePts(axis, s) {
+    var others = [0, 1, 2].filter(function (a) { return a !== axis; });
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (combo) {
+      var p = center.slice();
+      p[axis] = center[axis] + s * half[axis];
+      p[others[0]] = center[others[0]] + combo[0] * half[others[0]];
+      p[others[1]] = center[others[1]] + combo[1] * half[others[1]];
+      return projectView(p, disp);
+    });
+  }
+  if (phase === "back") {
+    /* back face: soft fill + outline peeking up-right of the front */
+    poly(facePts(2, -1), rgbCss(rgb, 0.05 * strength),
+         rgbCss(rgb, 0.55 * strength), 2);
+    /* side walls facing the viewer, divided into cells */
+    [[0, -1], [0, 1], [1, -1], [1, 1]].forEach(function (wall) {
+      var axis = wall[0], s = wall[1];
+      var normal = [0, 0, 0]; normal[axis] = s;
+      var vis = clamp01(dot3(rotateView(normal, disp.move, disp.t), VIEWER) * 1.8);
+      if (vis <= 0.02) return;
+      poly(facePts(axis, s), rgbCss(rgb, 0.2 * strength * vis),
+           rgbCss(rgb, 0.5 * strength * vis), 1.5);
+      var lengthAxis = axis === 0 ? 1 : 0;
+      ctx.strokeStyle = rgbCss(rgb, 0.38 * strength * vis);
+      ctx.lineWidth = 1;
+      for (var i = 1; i < ext[lengthAxis]; i++) {
+        var p = center.slice();
+        p[axis] = center[axis] + s * half[axis];
+        p[lengthAxis] = center[lengthAxis] - ext[lengthAxis] / 2 + i;
+        var a = p.slice(); a[2] = laneC - 0.5;
+        var b = p.slice(); b[2] = laneC + 0.5;
+        var pa = projectView(a, disp), pb = projectView(b, disp);
+        ctx.beginPath(); ctx.moveTo(pa[0], pa[1]); ctx.lineTo(pb[0], pb[1]);
+        ctx.stroke();
+      }
+    });
+    /* connecting edges, back corners to front corners */
+    ctx.strokeStyle = rgbCss(rgb, 0.62 * strength);
+    ctx.lineWidth = Math.max(2, cellPx * 0.045);
+    ctx.lineCap = "round";
+    [[-eA, -eB], [eA, -eB], [eA, eB], [-eA, eB]].forEach(function (cornerAB) {
+      var a = pt(cornerAB[0], cornerAB[1], laneC - 0.5);
+      var b = pt(cornerAB[0], cornerAB[1], laneC + 0.5);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]);
+      ctx.stroke();
+    });
+    ctx.lineCap = "butt";
+  } else {
+    /* front face over the blocks: soft fill and layered glow
+       edge only — no grid lines inside the volume (tried; they
+       competed with the bottom grid and made depth busier, not
+       clearer). Painted over the blocks like glass in front of
+       them, and it fades with strength through a tip exactly
+       like the rest of the volume. */
+    var pts = facePts(2, 1);
+    poly(pts, rgbCss(rgb, 0.07 * strength), null);
+    poly(pts, null, rgbCss(rgb, 0.16 * strength),
+         Math.max(7, cellPx * 0.14));
+    poly(pts, null, rgbCss(rgb, 0.95 * strength),
+         Math.max(2.5, cellPx * 0.055));
+  }
+}
+
+/* The slate bottom grid on the slab's bottom face, drawn over the
+   slice planes but under the blocks, so its rows read as the
+   board's bottom while solid blocks still sit on top of it. Quiet
+   graph paper: one slate hue, thin lines; only the marble's
+   orange cell and the goal's green cell are tinted. Rows run
+   along A at each depth slice (face-on: the two lanes), columns
+   along the depth diagonal. Edge-on the bottom face is 5 deep and
+   covers more of the board, so its wash goes lighter there. */
+function drawBottomGrid(disp, ext, marbleAC, goalAC, alpha) {
+  var eA = ext[0] / 2, eC = ext[2] / 2;
+  function bp(a, c) { return bottomPoint(disp, ext, a, c); }
+  var corners = [bp(-eA, -eC), bp(eA, -eC), bp(eA, eC), bp(-eA, eC)];
+  var wash = (ext[2] <= 2 ? 0.34 : ext[2] < 5 ? 0.26 : 0.17) * alpha;
+  poly(corners, "rgba(51,65,85," + wash + ")", null);
+  ctx.strokeStyle = "rgba(148,163,184," + (0.42 * alpha) + ")";
+  ctx.lineWidth = 1;
+  var a, c, p1, p2;
+  for (a = -eA; a <= eA + 0.001; a += 1) {
+    p1 = bp(a, -eC); p2 = bp(a, eC);
+    ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+  }
+  for (c = -eC; c <= eC + 0.001; c += 1) {
+    p1 = bp(-eA, c); p2 = bp(eA, c);
+    ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+  }
+  function cell(ac, fill, stroke) {
+    poly([bp(ac[0] - 0.5, ac[1] - 0.5), bp(ac[0] + 0.5, ac[1] - 0.5),
+          bp(ac[0] + 0.5, ac[1] + 0.5), bp(ac[0] - 0.5, ac[1] + 0.5)],
+         fill, stroke, 2);
+  }
+  cell(goalAC, "rgba(34,197,94," + (0.45 * alpha) + ")",
+       "rgba(74,222,128," + (0.9 * alpha) + ")");
+  cell(marbleAC, "rgba(249,115,22," + (0.45 * alpha) + ")",
+       "rgba(251,146,60," + (0.95 * alpha) + ")");
+  poly(corners, null, "rgba(148,163,184," + (0.65 * alpha) + ")", 1.5);
+}
+/* Faint dashed projection line from marble/goal down to its bottom
+   cell, with a foot dot in the cell. Drawn over the slab so the
+   goal stays locatable even when a block occludes its disc. */
+function drawDropLine(from, foot, color, widthScale) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = Math.max(1.8, cellPx * 0.035) * (widthScale || 1);
+  ctx.setLineDash([cellPx * 0.09, cellPx * 0.07]);
+  ctx.beginPath(); ctx.moveTo(from[0], from[1]); ctx.lineTo(foot[0], foot[1]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(foot[0], foot[1], Math.max(2.5, cellPx * 0.07), 0, Math.PI * 2);
+  ctx.fillStyle = color; ctx.fill();
+  ctx.restore();
+}
+
+/* Soft shadow a block (or the marble) casts onto its own depth
+   plane, offset down-screen within that plane. Painter-sorted with
+   the blocks, so nearer blocks occlude farther shadows. */
+function shadowDrawable(centerView, disp, alpha) {
+  var shadowView = [centerView[0], centerView[1] - 0.42, centerView[2]];
+  return {
+    depth: dot3(rotateView(centerView, disp.move, disp.t), VIEWER) - 0.02,
+    shadowAt: projectView(shadowView, disp), alpha: alpha
+  };
+}
+function drawShadow(item) {
+  ctx.beginPath();
+  ctx.ellipse(item.shadowAt[0], item.shadowAt[1],
+              cellPx * 0.3, cellPx * 0.13, 0, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(0,0,0," + item.alpha + ")"; ctx.fill();
+}
+
+/* Chapter-tutorial board highlights: gold rings/outlines around the
+   board element the current step is teaching (goal, marble, a solid
+   or ghost block, the slice volume, the bottom grid). Set by the
+   tutorial engine; empty outside tutorials. */
+var tutBoardHighlight = [];
+function drawTutorialHighlight(now, disp, ext, laneC) {
+  if (!tutBoardHighlight.length) return;
+  var pulse = reducedMotion ? 0 : Math.sin(now / 240) * 0.06;
+  function ring(at, r) {
+    ctx.beginPath();
+    ctx.arc(at[0], at[1], (r + cellPx * 0.1) * (1 + pulse), 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255,211,77,0.35)";
+    ctx.lineWidth = 6; ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(at[0], at[1], r * (1 + pulse), 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(255,211,77,0.95)";
+    ctx.lineWidth = 3.5; ctx.stroke();
+  }
+  function representative(ghost) {
+    var bestWall = null, bestScore = Infinity;
+    LEVEL.walls.forEach(function (w) {
+      var dist = Math.abs(viewCoords(w, disp.basis)[2] - laneC);
+      var score = ghost ? Math.abs(dist - 1) : dist;
+      var eligible = ghost ? dist > 0.1 : dist < 0.1;
+      if (eligible && score < bestScore) { bestScore = score; bestWall = w; }
+    });
+    return bestWall;
+  }
+  tutBoardHighlight.forEach(function (kind) {
+    if (kind === "goal") ring(project(LEVEL.goal, disp), cellPx * 0.58);
+    else if (kind === "marble") ring(project(marblePos, disp), cellPx * 0.55);
+    else if (kind === "solid" || kind === "ghost") {
+      var wall = representative(kind === "ghost");
+      if (wall) ring(project(wall, disp), cellPx * 0.58);
+    } else if (kind === "volume") {
+      var eA = ext[0] / 2, eB = ext[1] / 2, c = laneC + 0.5;
+      poly([projectView([-eA, -eB, c], disp), projectView([eA, -eB, c], disp),
+            projectView([eA, eB, c], disp), projectView([-eA, eB, c], disp)],
+           null, "rgba(255,211,77,0.9)", 3.5);
+    } else if (kind === "bottom") {
+      var bA = ext[0] / 2, bC = ext[2] / 2;
+      poly([bottomPoint(disp, ext, -bA, -bC), bottomPoint(disp, ext, bA, -bC),
+            bottomPoint(disp, ext, bA, bC), bottomPoint(disp, ext, -bA, bC)],
+           null, "rgba(255,211,77,0.9)", 3.5);
+    }
+  });
+}
+
+function draw(now) {
+  ctx.clearRect(0, 0, viewW, viewH);
+  var disp = currentDisplay(now);
+  var ext = extents(disp.basis);
+  layoutCamera(disp, ext);
+  var eA = ext[0]/2, eB = ext[1]/2, eC = ext[2]/2;
+  /* soft shadow under the slab's bottom edge */
+  var shadowX = viewW / 2 + viewOffsetX;
+  var shadowY = viewH / 2 + viewOffsetY +
+    (eB + eC * depthY) * cellPx + cellPx * 0.35;
+  var sh = ctx.createRadialGradient(shadowX, shadowY, 10, shadowX, shadowY, cellPx*3.4);
+  sh.addColorStop(0, "rgba(0,0,0,0.42)"); sh.addColorStop(1, "rgba(0,0,0,0)");
+  ctx.fillStyle = sh;
+  ctx.save();
+  ctx.translate(shadowX, shadowY); ctx.scale(1, 0.32); ctx.translate(-shadowX, -shadowY);
+  ctx.beginPath(); ctx.arc(shadowX, shadowY, cellPx*3.4, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+
+  function corner(a, b, c) { return projectView([a, b, c], disp); }
+  var marbleView = viewCoords(marblePos, disp.basis);
+  var laneC = marbleView[2];
+  /* During a rotation, solidity/fade interpolate toward the slice
+     layout of the orientation being rotated into. */
+  var target = null;
+  if (anim) {
+    var targetBasis = MOVES[anim.move](anim.from);
+    target = { basis: targetBasis,
+               laneC: viewCoords(marblePos, targetBasis)[2],
+               tEase: easeInOut(Math.min(1, disp.t)) };
+  }
+
+  var hiScale = highlightScale(now, disp);
+  /* Bottom-grid cells: marble/goal column + lane row on the bottom
+     face, in the current (possibly rotating) basis, so the cells
+     and drop lines turn with the slab as its bottom. */
+  var bottomAlpha = settings.mainAids ? bottomGridAlpha(now, disp) : 0;
+  var marbleAC = null, goalAC = null;
+  if (settings.mainAids) {
+    marbleAC = bottomCellCenter(ext, marbleView);
+    goalAC = bottomCellCenter(ext, viewCoords(LEVEL.goal, disp.basis));
+  }
+  /* Ghost A anchors: every block outside the marble's slice, with its
+     violet tint and bottom cell. Its alpha follows the bottom face
+     through a tip (dim as the old bottom turns away, fade in on
+     new one). These are the object aids: shown only when Block
+     depth aids are on (off by default), independent of the lane/
+     marble/goal aids; the tinted dashed ghost itself always stays. */
+  var ghostBottomAlpha = bottomGridAlpha(now, disp);
+  var ghostItems = [];
+  if (settings.objectAids) {
+    LEVEL.walls.forEach(function (w) {
+      var near = nearFactor(w, disp, laneC, target);
+      var ghostAlpha = 1 - solidity(near);
+      if (ghostAlpha <= 0.02) return;
+      var centerView = viewCoords(w, disp.basis);
+      var dist = sliceDistance(w, disp, laneC, target);
+      ghostItems.push({
+        at: project(w, disp), ghostAlpha: ghostAlpha,
+        ac: bottomCellCenter(ext, centerView),
+        tint: ghostTint(w, disp, target),
+        dist: dist, fade: ghostFade(dist)
+      });
+    });
+  }
+  /* slab back face (seen through the glass), then the viewer-facing
+     slab faces as faint tinted glass — face colors stay as a quiet
+     orientation cue, never a second highlight competing with the
+     marble's lane frame */
+  poly([corner(-eA,-eB,-eC), corner(eA,-eB,-eC), corner(eA,eB,-eC), corner(-eA,eB,-eC)],
+       "rgba(10,15,40,0.55)", "rgba(140,165,240,0.16)", 1.2);
+  var slabFaces = [];
+  for (var axis = 0; axis < 3; axis++) {
+    for (var s = -1; s <= 1; s += 2) {
+      var normal = [0, 0, 0]; normal[axis] = s;
+      if (dot3(rotateView(normal, disp.move, disp.t), VIEWER) <= 0.03) continue;
+      var localDir = disp.basis[axis].map(function (v) { return v * s; });
+      var others = [0, 1, 2].filter(function (a) { return a !== axis; });
+      var half = [eA, eB, eC];
+      var combos = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+      var pts = combos.map(function (combo) {
+        var p = [0, 0, 0];
+        p[axis] = s * half[axis];
+        p[others[0]] = combo[0] * half[others[0]];
+        p[others[1]] = combo[1] * half[others[1]];
+        return projectView(p, disp);
+      });
+      var center = [0, 0, 0]; center[axis] = s * half[axis];
+      slabFaces.push({
+        depth: dot3(rotateView(center, disp.move, disp.t), VIEWER),
+        pts: pts, color: FACES[localDir.join(",")],
+        alpha: axis === 2 ? 0.04 : 0.07
+      });
+    }
+  }
+  slabFaces.sort(function (a, b) { return a.depth - b.depth; });
+  slabFaces.forEach(function (f) { poly(f.pts, hexA(f.color, f.alpha), null); });
+
+  /* Every depth slice plane, back to front: face-on that is the
+     lane planes; edge-on it is the fanned
+     stack of slices. The marble's lane volume carries no grid
+     lines inside it, and these planes carry none worth reading
+     either: the marble's center plane gets none at all, and
+     planes outside the current lane keep just a whisper of grid
+     and frame so ghost blocks can still be located. The one
+     real grid is the bottom grid. */
+  for (var slice = 0; slice < ext[2]; slice++) {
+    var sliceC = slice - (ext[2] - 1) / 2;
+    var sliceProx = clamp01(1 - Math.abs(sliceC - laneC));
+    var outside = 1 - sliceProx; /* 1 = fully outside the lane */
+    /* neutral slate-blue for every slice plane by default; with
+       Color depth on, each plane takes its front-to-back rank
+       color (slice 0 is the back), faintly, under the ghosts */
+    var sliceRgb = settings.colorDepth
+      ? DEPTH_RGB[Math.min(DEPTH_RGB.length - 1, ext[2] - 1 - slice)]
+      : [120, 140, 220];
+    var planeBoost = settings.colorDepth ? 2.2 : 1;
+    var slicePts = [corner(-eA,-eB,sliceC), corner(eA,-eB,sliceC),
+                    corner(eA,eB,sliceC), corner(-eA,eB,sliceC)];
+    poly(slicePts, rgbCss(sliceRgb, 0.01 * planeBoost * outside), null);
+    if (outside > 0.02) {
+      ctx.strokeStyle = rgbCss(sliceRgb, 0.022 * planeBoost * outside);
+      ctx.lineWidth = 1;
+      for (var i = 1; i < ext[0]; i++) {
+        var p1 = corner(-eA + i, -eB, sliceC), p2 = corner(-eA + i, eB, sliceC);
+        ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+      }
+      for (var j = 1; j < ext[1]; j++) {
+        var q1 = corner(-eA, -eB + j, sliceC), q2 = corner(eA, -eB + j, sliceC);
+        ctx.beginPath(); ctx.moveTo(q1[0], q1[1]); ctx.lineTo(q2[0], q2[1]); ctx.stroke();
+      }
+    }
+    poly(slicePts, null,
+         rgbCss(sliceRgb, (0.03 + 0.06 * outside) * planeBoost), 1.1);
+  }
+
+  /* The marble's slice volume, back pass: back face, side walls and
+     connecting edges under the blocks. Ice-cyan by default, whatever
+     the orientation or depth; with Color depth on it takes the
+     marble slice's front-to-back rank color. hiScale dims it
+     through a tip and fades it in on the new slice. */
+  var laneRgb = settings.colorDepth
+    ? depthColor(marblePos, disp, target) : SLICE_RGB;
+  if (settings.mainAids) drawLaneVolume(disp, ext, laneC, laneRgb, hiScale, "back");
+
+  /* The bottom grid on the slab's bottom face, over the slice
+     planes and under the blocks: graph paper whose rows are the
+     depth lanes, with the marble's orange and goal's green cells. */
+  if (settings.mainAids) {
+    drawBottomGrid(disp, ext, marbleAC, goalAC, bottomAlpha);
+  }
+
+  /* A: each ghost's violet bottom cell, on the
+     bottom face under the blocks (with the marble/goal cells). */
+  ghostItems.forEach(function (g) {
+    var a = ghostBottomAlpha * g.ghostAlpha * g.fade;
+    poly([bottomPoint(disp, ext, g.ac[0] - 0.5, g.ac[1] - 0.5),
+          bottomPoint(disp, ext, g.ac[0] + 0.5, g.ac[1] - 0.5),
+          bottomPoint(disp, ext, g.ac[0] + 0.5, g.ac[1] + 0.5),
+          bottomPoint(disp, ext, g.ac[0] - 0.5, g.ac[1] + 0.5)],
+         rgbCss(g.tint, 0.2 * a), rgbCss(g.tint, 0.7 * a), 2);
+  });
+
+  /* One painter pass back-to-front: shadows, blocks and the goal,
+     all sorted by depth. Solid = the
+     marble's slice, dashed ghost = any other slice — for the goal
+     exactly as for blocks, so nothing is ever forced on top and a
+     front block occluding a ghost is itself the lane signal. */
+  var drawables = [];
+  function depthOf(centerView) {
+    return dot3(rotateView(centerView, disp.move, disp.t), VIEWER);
+  }
+  LEVEL.walls.forEach(function (w) {
+    var centerView = viewCoords(w, disp.basis);
+    var near = nearFactor(w, disp, laneC, target);
+    drawables.push(shadowDrawable(centerView, disp,
+                                  0.1 + 0.2 * solidity(near)));
+    drawables.push({ depth: depthOf(centerView), kind: "block",
+                     at: project(w, disp), near: near,
+                     cell: w, centerView: centerView,
+                     fade: ghostFade(sliceDistance(w, disp, laneC, target)) });
+  });
+  var goalView = viewCoords(LEVEL.goal, disp.basis);
+  drawables.push({ depth: depthOf(goalView), kind: "goal",
+                   at: project(LEVEL.goal, disp),
+                   near: nearFactor(LEVEL.goal, disp, laneC, target) });
+  drawables.push(shadowDrawable(marbleView, disp, 0.36));
+  drawables.sort(function (a, b) { return a.depth - b.depth; });
+  drawables.forEach(function (item) {
+    if (item.shadowAt) drawShadow(item);
+    else if (item.kind === "goal") drawGoal(item.at, item.near, now);
+    else drawBlock(item.at, item.near, item.cell, item.centerView, disp, target, item.fade);
+  });
+
+  /* Lane volume, front pass over the blocks: soft fill + glow
+     outline, so solid blocks and the marble read as inside the
+     glowing slab and ghost blocks as outside it. */
+  if (settings.mainAids) drawLaneVolume(disp, ext, laneC, laneRgb, hiScale, "front");
+
+  /* Slab wireframe over the blocks: front rectangle, back rectangle
+     peeking up-right, and the four depth connectors. Always faint
+     structure now — the volume owns the highlight, so no flat
+     rectangle ever shouts, in front or in the marble's lane. */
+  var frontColor = "rgba(190,205,255,0.11)";
+  var backColor = "rgba(190,205,255,0.11)";
+  var frontPts = [corner(-eA,-eB,eC), corner(eA,-eB,eC),
+                  corner(eA,eB,eC), corner(-eA,eB,eC)];
+  var backPts = [corner(-eA,-eB,-eC), corner(eA,-eB,-eC),
+                 corner(eA,eB,-eC), corner(-eA,eB,-eC)];
+  ctx.strokeStyle = "rgba(190,205,255,0.1)"; ctx.lineWidth = 1.2;
+  frontPts.forEach(function (p, idx) {
+    ctx.beginPath(); ctx.moveTo(p[0], p[1]);
+    ctx.lineTo(backPts[idx][0], backPts[idx][1]); ctx.stroke();
+  });
+  poly(backPts, null, backColor, 1.2);
+  poly(frontPts, null, frontColor, 1.2);
+
+  /* A: ghost drop lines over the slab, under the marble/goal lines,
+     landing in their violet bottom cells. */
+  ghostItems.forEach(function (g) {
+    /* At depth 4 only adjacent-lane ghosts get a drop line;
+       farther ghosts keep their faint bottom cell instead of
+       adding another line to the spaghetti. */
+    if (g.dist > 1.05) return;
+    drawDropLine(g.at, bottomPoint(disp, ext, g.ac[0], g.ac[1]),
+                 rgbCss(g.tint, 0.55 * ghostBottomAlpha * g.ghostAlpha * g.fade), 0.8);
+  });
+  if (settings.mainAids) {
+    drawDropLine(project(LEVEL.goal, disp),
+                 bottomPoint(disp, ext, goalAC[0], goalAC[1]),
+                 "rgba(74,222,128," + (0.6 * bottomAlpha) + ")");
+    drawDropLine(project(marblePos, disp),
+                 bottomPoint(disp, ext, marbleAC[0], marbleAC[1]),
+                 "rgba(251,146,60," + (0.65 * bottomAlpha) + ")");
+  }
+
+  /* dust */
+  dust = dust.filter(function (d) { return d.life > 0; });
+  dust.forEach(function (d) {
+    var p = project(d.p, disp);
+    ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(1.5, d.size * cellPx), 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,231,180," + (0.5 * d.life) + ")"; ctx.fill();
+  });
+
+  /* marble trail */
+  trail.forEach(function (t) {
+    ctx.beginPath(); ctx.arc(t.x, t.y, cellPx * 0.3 * t.life, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(251,146,60," + (0.28 * t.life) + ")"; ctx.fill();
+  });
+
+  /* marble sphere, on top of the blocks; its lane-plane shadow was
+     painted in depth order above */
+  var mp = project(marblePos, disp);
+  var mr = cellPx * 0.34;
+  var scaleX = 1, scaleY = 1;
+  if (squash) {
+    var st = (now - squash.t0) / 300;
+    if (st < 1) {
+      var k = Math.sin(st * Math.PI) * squash.amp;
+      scaleY = 1 - k; scaleX = 1 + k * 0.8;
+    } else squash = null;
+  }
+  if (captureAnim) {
+    var ct = Math.max(0, Math.min(1, (now - captureAnim.t0) / captureAnim.dur));
+    var sink = Math.sin(ct * Math.PI) * 0.16;
+    mr *= (1 - sink * 0.7);
+    mp = [mp[0], mp[1] + sink * cellPx * 0.35];
+  }
+  ctx.save();
+  ctx.translate(mp[0], mp[1]); ctx.scale(scaleX, scaleY);
+  var mg = ctx.createRadialGradient(-mr*0.38, -mr*0.42, mr*0.12, 0, 0, mr*1.15);
+  mg.addColorStop(0, "#fff3d6"); mg.addColorStop(0.35, "#fdba4c");
+  mg.addColorStop(0.75, "#f97316"); mg.addColorStop(1, "#c2410c");
+  ctx.beginPath(); ctx.arc(0, 0, mr, 0, Math.PI * 2);
+  ctx.fillStyle = mg; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = "rgba(124,45,18,0.8)"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(-mr*0.36, -mr*0.42, mr*0.2, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.fill();
+  ctx.restore();
+
+  drawTutorialHighlight(now, disp, ext, laneC);
+
+  /* confetti */
+  confetti = confetti.filter(function (c) { return c.y < viewH + 30; });
+  confetti.forEach(function (c) {
+    ctx.save();
+    ctx.translate(c.x, c.y); ctx.rotate(c.rot);
+    ctx.fillStyle = c.color;
+    ctx.fillRect(-c.w/2, -c.h/2, c.w, c.h);
+    ctx.restore();
+  });
+}
+
+var lastFrame = 0;
+function frame(now) {
+  /* Schedule the next frame first: a render error must never kill the
+     loop and freeze the board while the HUD keeps responding. */
+  requestAnimationFrame(frame);
+  var dt = Math.min(50, now - (lastFrame || now));
+  lastFrame = now;
+  /* slide interpolation. Clamp t at 0: the rAF timestamp is the frame's
+     vsync time and can predate performance.now() captured when the slide
+     started, which used to index path[-1] and crash the render loop. */
+  if (slideAnim) {
+    var t = Math.max(0, Math.min(1, (now - slideAnim.t0) / slideAnim.dur));
+    var total = slideAnim.path.length - 1;
+    var ft = t * total, idx = Math.min(total - 1, Math.floor(ft)), frac = ft - idx;
+    if (total > 0) {
+      var a = slideAnim.path[idx], b = slideAnim.path[idx + 1];
+      marblePos = [a[0] + (b[0]-a[0])*frac, a[1] + (b[1]-a[1])*frac, a[2] + (b[2]-a[2])*frac];
+      if (!reducedMotion && Math.floor(ft) !== slideAnim.lastTick) {
+        slideAnim.lastTick = Math.floor(ft);
+        if (slideAnim.lastTick > 0) rollTick();
+      }
+      if (!reducedMotion) {
+        var disp = currentDisplay(now);
+        var sp = project(marblePos, disp);
+        trail.push({ x: sp[0], y: sp[1], life: 1 });
+        if (trail.length > 14) trail.shift();
+      }
+    }
+  }
+  trail.forEach(function (t) { t.life -= dt / 260; });
+  trail = trail.filter(function (t) { return t.life > 0; });
+  dust.forEach(function (d) {
+    d.p = [d.p[0] + d.v[0]*dt/1000, d.p[1] + d.v[1]*dt/1000, d.p[2] + d.v[2]*dt/1000];
+    d.life -= dt / 620;
+  });
+  confetti.forEach(function (c) {
+    c.x += c.vx * dt / 1000; c.y += c.vy * dt / 1000;
+    c.vy += 620 * dt / 1000; c.vx *= 0.99; c.rot += c.vr * dt / 1000;
+  });
+  ctx.save();
+  if (shake && !reducedMotion) {
+    var skt = (now - shake.t0) / 260;
+    if (skt < 1) ctx.translate((Math.random()-0.5) * shake.amp * (1-skt),
+                               (Math.random()-0.5) * shake.amp * (1-skt));
+    else shake = null;
+  }
+  draw(now);
+  ctx.restore();
+}
+</script>
+<script>
+"use strict";
+/* ---------------- Game flow ---------------- */
+var movesNum = document.getElementById("movesNum");
+var levelTitle = document.getElementById("levelTitle");
+var challengeLine = document.getElementById("challengeLine");
+var orientChip = document.getElementById("orientChip");
+var winCard = document.getElementById("winCard");
+var winStar = document.getElementById("winStar");
+var winTitle = document.getElementById("winTitle");
+var winText = document.getElementById("winText");
+var nextBtn = document.getElementById("nextBtn");
+var swipeHint = document.getElementById("swipeHint");
+var hintBar = document.getElementById("hintBar");
+var hintText = document.getElementById("hintText");
+var hintSteps = document.getElementById("hintSteps");
+var hintRevealed = 0, hintSolution = null;
+
+function isFaceOn(b) { return Math.abs(b[2][2]) === 1; }
+function renderHUD() {
+  levelTitle.innerHTML = "";
+  var lv = document.createElement("span");
+  lv.className = "lv"; lv.textContent = "Level " + globalLevelNumber();
+  levelTitle.appendChild(lv);
+  levelTitle.appendChild(document.createTextNode(" · " + LEVEL.name));
+  challengeLine.innerHTML = "Ch. " + CHAPTER.num + " · Depth " +
+    CHAPTER.depth + " · beat in <b>" + LEVEL.par + " turns</b>";
+  movesNum.textContent = moveCount;
+  var dimsLabel = DIM[2] + " × 5 × 5 slab";
+  if (isFaceOn(basis)) {
+    var lane = "";
+    if (DIM[2] > 2) {
+      lane = " · lane " + (marbleCell[2] + 1) + " of " + DIM[2];
+    } else if (DIM[2] > 1) {
+      var frontZ = basis[2][2] > 0 ? DIM[2] - 1 : 0;
+      lane = " · " + (marbleCell[2] === frontZ ? "front lane" : "back lane");
+    }
+    orientChip.innerHTML = "<b>Face-on</b> · " + dimsLabel + lane;
+  } else {
+    /* Edge-on the glowing slice is a column (V = ±x) or row
+       (V = ±y) plane spanning every lane — same ice-cyan as
+       face-on, so name it: the wider box is a plane, not a lane. */
+    orientChip.innerHTML = "<b>Edge-on</b> · " +
+      (DIM[2] > 1 ? dimsLabel : "thin profile") + " · " +
+      (axisOf(basis[2]) === 0 ? "column slice" : "row slice");
+  }
+  document.getElementById("undoBtn").disabled = undoStack.length === 0;
+}
+function snapshot() {
+  return { basis: basis.map(function (v) { return v.slice(); }),
+           cell: marbleCell.slice(), moves: moveCount };
+}
+function hideHint() {
+  hintBar.hidden = true; hintRevealed = 0; hintSolution = null;
+  hintSteps.textContent = "";
+}
+/* Input lock lifecycle: every busy period goes through begin/endBusy.
+   The watchdog is a last resort — the longest legitimate lock (rotate
+   + slide + goal capture) is ~1.2s, so if 2.5s pass the completion
+   callback was lost somehow; recover by settling the marble under
+   gravity and releasing the lock instead of freezing input forever. */
+var busyWatchdog = null;
+function beginBusy() {
+  busy = true;
+  clearTimeout(busyWatchdog);
+  busyWatchdog = setTimeout(recoverStuckLock, 2500);
+}
+function endBusy() {
+  busy = false;
+  clearTimeout(busyWatchdog);
+  busyWatchdog = null;
+}
+function recoverStuckLock() {
+  if (!busy) return;
+  resetGen++; /* invalidate any pending animation callbacks */
+  anim = null; slideAnim = null; captureAnim = null;
+  marblePos = marbleCell.slice();
+  beginBusy(); /* re-arm while the settle slide runs */
+  startSlide(); /* settles marble, releases lock, flushes queue */
+}
+function loadLevel(idx, restored) {
+  hideTutorialForLoad(); /* navigating away closes any open tutorial */
+  levelIndex = idx; LEVEL = LEVELS[idx];
+  chapterLevelIndex[chapterId] = idx;
+  buildWallset();
+  resetGen++;
+  basis = IDENTITY.map(function (v) { return v.slice(); });
+  marbleCell = LEVEL.start.slice();
+  marblePos = LEVEL.start.slice();
+  moveCount = 0; won = false; endBusy(); queuedMove = null;
+  undoStack = []; anim = null; slideAnim = null; captureAnim = null;
+  highlightFadeT0 = 0; bottomFadeT0 = 0;
+  squash = null; shake = null; goalFlare = null;
+  dust = []; confetti = []; trail = [];
+  winCard.hidden = true;
+  hideHint();
+  if (restored) {
+    /* Resume a settled board exactly where the player left it:
+       no opening drop, move count intact. */
+    basis = restored.basis.map(function (v) { return v.slice(); });
+    marbleCell = restored.cell.slice();
+    marblePos = restored.cell.slice();
+    moveCount = restored.moves;
+    renderHUD(); renderLevelList();
+    saveResume(snapshot());
+    maybeShowChapterTutorial();
+    return;
+  }
+  renderHUD(); renderLevelList();
+  saveResume(null);
+  /* opening drop (free — doesn't count as a move) */
+  beginBusy();
+  var gen = resetGen;
+  setTimeout(function () {
+    if (gen !== resetGen) return;
+    startSlide();
+  }, reducedMotion ? 30 : 260);
+  maybeShowChapterTutorial();
+}
+function doMove(name) {
+  if (won) return;
+  if (tutorialOpen) {
+    /* Only the prompted practice move is accepted; anything else
+       nudges the card. Practice moves reset with the board when
+       the tutorial closes, so they never cost a turn. */
+    var step = currentTutorialStep();
+    if (!step || !step.prompt || step.prompt.moves.indexOf(name) === -1) {
+      nudgeTutorial(); return;
+    }
+    if (busy) {
+      if (!tutorialAwaiting) {
+        queuedMove = name;
+        tutorialPracticeMoved = true; tutorialAwaiting = true;
+      }
+      return;
+    }
+    tutorialPracticeMoved = true; tutorialAwaiting = true;
+  }
+  if (busy) { queuedMove = name; return; }
+  undoStack.push(snapshot());
+  moveCount++;
+  hideHint();
+  beginBusy();
+  rotateSound(name.indexOf("spin") === 0);
+  vibrate(10);
+  var gen = resetGen;
+  var from = basis.map(function (v) { return v.slice(); });
+  var to = MOVES[name](basis);
+  anim = { from: from, move: name, t0: performance.now(), dur: ROT_MS,
+           highlightFrom: highlightScale(performance.now(),
+                                         currentDisplay(performance.now())),
+           bottomFrom: bottomGridAlpha(performance.now(),
+                                       currentDisplay(performance.now())) };
+  renderHUD();
+  setTimeout(function () {
+    if (gen !== resetGen) return;
+    basis = to; anim = null;
+    /* slice axis changed: fade the highlight in on the new slice */
+    if (axisOf(to[2]) !== axisOf(from[2])) highlightFadeT0 = performance.now();
+    /* new face underneath: fade the bottom grid in on it */
+    if (to[1].join(",") !== from[1].join(",")) bottomFadeT0 = performance.now();
+    renderHUD();
+    startSlide();
+  }, ROT_MS + 20);
+}
+function flushQueuedMove() {
+  if (busy || won || !queuedMove) return;
+  var name = queuedMove; queuedMove = null;
+  doMove(name);
+}
+function spawnDust(cellPos, cells) {
+  if (reducedMotion) return;
+  var count = Math.min(20, 5 + cells * 6);
+  var R = basis[0], U = basis[1];
+  for (var i = 0; i < count && dust.length < 60; i++) {
+    var side = (Math.random() - 0.5) * 2.4, up = Math.random() * 0.9 + 0.25;
+    dust.push({
+      p: cellPos.slice(),
+      v: [R[0]*side + U[0]*up, R[1]*side + U[1]*up, R[2]*side + U[2]*up],
+      life: 1, size: 0.05 + Math.random() * 0.09
+    });
+  }
+}
+function onLand(cells, cellPos) {
+  if (cells <= 0) return;
+  thock(cells);
+  vibrate(Math.min(45, 12 + cells * 11));
+  if (!reducedMotion) {
+    squash = { t0: performance.now(), amp: Math.min(0.32, 0.13 + cells * 0.08) };
+    if (cells >= 3) shake = { t0: performance.now(), amp: 3.2 };
+  }
+  spawnDust(cellPos, cells);
+}
+function startSlide() {
+  var gen = resetGen;
+  var res = slidePath(marbleCell, basis);
+  if (res.path.length <= 1) {
+    if (res.win) return captureGoal(gen, 0);
+    endBusy();
+    saveResume(snapshot());
+    flushQueuedMove();
+    tutorialMoveSettled();
+    return;
+  }
+  slideAnim = { path: res.path, t0: performance.now(),
+                dur: SLIDE_MS * (res.path.length - 1), win: res.win, lastTick: 0 };
+  var total = slideAnim.dur;
+  setTimeout(function () {
+    if (gen !== resetGen) return;
+    var last = res.path[res.path.length - 1];
+    marbleCell = last.slice(); marblePos = last.slice();
+    slideAnim = null;
+    if (res.win) return captureGoal(gen, res.path.length - 1);
+    endBusy();
+    saveResume(snapshot());
+    renderHUD(); /* lane label follows the marble */
+    onLand(res.path.length - 1, last);
+    flushQueuedMove();
+    tutorialMoveSettled();
+  }, total + 20);
+}
+function captureGoal(gen, cells) {
+  marbleCell = LEVEL.goal.slice(); marblePos = LEVEL.goal.slice();
+  goalFlare = { t0: performance.now() };
+  onLand(Math.max(1, cells), LEVEL.goal);
+  if (reducedMotion) return finishWin();
+  captureAnim = { t0: performance.now(), dur: 380 };
+  setTimeout(function () {
+    if (gen !== resetGen) return;
+    captureAnim = null;
+    finishWin();
+  }, captureAnim.dur);
+}
+function spawnConfetti() {
+  if (reducedMotion) return;
+  var colors = ["#ffd34d", "#4ade80", "#e879f9", "#22d3ee", "#fb923c", "#a78bfa"];
+  for (var i = 0; i < 90; i++) {
+    confetti.push({
+      x: viewW/2 + (Math.random()-0.5) * viewW * 0.5,
+      y: viewH * 0.32 + (Math.random()-0.5) * 60,
+      vx: (Math.random()-0.5) * 340, vy: -Math.random() * 320 - 60,
+      w: 6 + Math.random() * 7, h: 4 + Math.random() * 6,
+      rot: Math.random() * Math.PI, vr: (Math.random()-0.5) * 12,
+      color: colors[i % colors.length]
+    });
+  }
+}
+function finishWin() {
+  if (tutorialOpen) {
+    /* A practice move reached the goal: no score, no win card —
+       just advance the tutorial; the board resets on close. */
+    won = false; endBusy(); queuedMove = null;
+    tutorialMoveSettled();
+    return;
+  }
+  won = true; endBusy(); queuedMove = null;
+  winSound(); vibrate([30, 60, 30, 60, 90]);
+  spawnConfetti();
+  var star = moveCount <= LEVEL.par;
+  var prev = best[chapterId][levelIndex];
+  if (!prev || moveCount < prev.moves) {
+    best[chapterId][levelIndex] = { moves: moveCount, star: star || !!(prev && prev.star) };
+  } else if (star && !prev.star) {
+    prev.star = true;
+  }
+  var lastInChapter = levelIndex === LEVELS.length - 1;
+  var chapterPos = CHAPTER_ORDER.indexOf(chapterId);
+  var nextChapter = lastInChapter && chapterPos < CHAPTER_ORDER.length - 1
+    ? CHAPTERS[CHAPTER_ORDER[chapterPos + 1]] : null;
+  /* Resume point advances past the solved level, so reopening the
+     game continues the campaign instead of replaying the win. */
+  if (nextChapter) {
+    resumePoint = { chapter: nextChapter.id, level: 0, state: null };
+  } else if (!lastInChapter) {
+    resumePoint = { chapter: chapterId, level: levelIndex + 1, state: null };
+  } else {
+    resumePoint = { chapter: "classic", level: 0, state: null };
+  }
+  persist();
+  winStar.textContent = star ? "★" : "✓";
+  winTitle.textContent = star
+    ? (moveCount < LEVEL.par ? "Beat the challenge!" : "Challenge met!")
+    : "Solved!";
+  winText.innerHTML = "Level " + globalLevelNumber() + " · " + LEVEL.name +
+    " in <b>" + moveCount + " moves</b>" +
+    (star ? " — challenge was " + LEVEL.par + "."
+          : ". Challenge: beat in <b>" + LEVEL.par + " turns</b>.") +
+    (nextChapter
+      ? "<br>Chapter " + CHAPTER.num + " complete! Next: <b>Chapter " +
+        nextChapter.num + " · Depth " + nextChapter.depth + "</b> — the slab gets thicker."
+      : lastInChapter
+      ? "<br>That was the bottom of the slab — <b>all 25 levels</b>. Chase the ★ on every challenge."
+      : "");
+  nextBtn.textContent = nextChapter
+    ? "Chapter " + nextChapter.num + " ▶"
+    : lastInChapter ? "↺ Level 1" : "Next ▶";
+  winCard.hidden = false;
+  winCard.classList.remove("pop"); void winCard.offsetWidth; winCard.classList.add("pop");
+  renderLevelList();
+}
+function undo() {
+  if (tutorialOpen || !undoStack.length) return;
+  resetGen++;
+  var s = undoStack.pop();
+  basis = s.basis; marbleCell = s.cell.slice(); marblePos = s.cell.slice();
+  moveCount = s.moves;
+  won = false; endBusy(); queuedMove = null;
+  anim = null; slideAnim = null; captureAnim = null;
+  highlightFadeT0 = 0; bottomFadeT0 = 0;
+  winCard.hidden = true;
+  hideHint(); renderHUD();
+  saveResume(snapshot());
+  uiClick();
+}
+
+/* ---------------- Drawer / levels ---------------- */
+var drawer = document.getElementById("drawer");
+var scrim = document.getElementById("scrim");
+function openDrawer() { drawer.classList.add("open"); scrim.classList.add("open"); }
+function closeDrawer() { drawer.classList.remove("open"); scrim.classList.remove("open"); }
+function renderLevelList() {
+  var list = document.getElementById("levelList");
+  list.innerHTML = "";
+  var solved = 0, starred = 0;
+  CHAPTER_ORDER.forEach(function (id) {
+    CHAPTERS[id].levels.forEach(function (lv, i) {
+      var rec = best[id][i];
+      if (rec) { solved++; if (rec.star) starred++; }
+    });
+  });
+  document.getElementById("progressLine").textContent =
+    "★ " + starred + "/" + TOTAL_LEVELS + " challenges met · " +
+    solved + "/" + TOTAL_LEVELS + " solved";
+  CHAPTER_ORDER.forEach(function (id) {
+    var chapter = CHAPTERS[id];
+    var group = document.createElement("div");
+    group.className = "lvl-group" + (id === "deep" ? " hard" : "");
+    group.textContent = "Chapter " + chapter.num + " · Depth " + chapter.depth +
+      " — " + chapter.label + " · Levels " + (chapter.offset + 1) + "–" +
+      (chapter.offset + chapter.levels.length);
+    list.appendChild(group);
+    chapter.levels.forEach(function (lv, i) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chunky lvl-btn" +
+        (id === chapterId && i === levelIndex ? " current" : "");
+      var rec = best[id][i];
+      var num = chapter.offset + i + 1;
+      btn.innerHTML = "<span class='n'>" + num + "</span>" +
+        "<span class='meta'><span class='name'>" + lv.name + "</span>" +
+        "<span class='sub'>" + lv.tag + " · beat in " + lv.par + "</span></span>" +
+        (rec ? "<span class='best'>" + (rec.star ? "★ " : "✓ ") + rec.moves + "</span>" : "");
+      btn.setAttribute("aria-label", "Play level " + num + ", " + lv.name +
+        ", chapter " + chapter.num + " depth " + chapter.depth +
+        ", challenge beat in " + lv.par + " turns" +
+        (rec ? ", solved in " + rec.moves : ""));
+      btn.addEventListener("click", function () {
+        uiClick(); closeDrawer();
+        if (id === chapterId) loadLevel(i);
+        else switchChapter(id, i);
+      });
+      list.appendChild(btn);
+    });
+  });
+}
+
+/* ---------------- Hints (staged, solver-backed) ---------------- */
+function showHint() {
+  if (won || tutorialOpen) return;
+  hintBar.hidden = false;
+  hintText.innerHTML = LEVEL.direction;
+  hintRevealed = 0; hintSolution = null;
+  hintSteps.textContent = "";
+  document.getElementById("hintNext").disabled = false;
+  document.getElementById("hintAll").disabled = false;
+}
+function revealHint(all) {
+  if (busy || won) return;
+  if (!hintSolution) hintSolution = solveFrom(marbleCell, basis);
+  if (!hintSolution || !hintSolution.length) {
+    hintSteps.textContent = "You're already there!";
+    return;
+  }
+  hintRevealed = all ? hintSolution.length
+                     : Math.min(hintSolution.length, hintRevealed + 1);
+  var shown = hintSolution.slice(0, hintRevealed).map(function (m) {
+    return MOVE_LABEL[m];
+  });
+  hintSteps.textContent = (hintRevealed >= hintSolution.length
+      ? "Full line from here: " : "Next: ") + shown.join("  →  ") +
+    (hintRevealed < hintSolution.length ? "  →  …" : "");
+  if (hintRevealed >= hintSolution.length) {
+    document.getElementById("hintNext").disabled = true;
+    document.getElementById("hintAll").disabled = true;
+  }
+}
+
+/* ---------------- Input ----------------
+   Pull-the-slab mapping everywhere: input right = front face
+   follows right = internal tip_left; input down = tip_up; etc. */
+var PULL = { right: "tip_left", left: "tip_right", down: "tip_up", up: "tip_down" };
+function bind(id, fn) {
+  document.getElementById(id).addEventListener("click", function () { uiClick(); fn(); });
+}
+bind("spinCw", function () { doMove("spin_cw"); });
+bind("spinCcw", function () { doMove("spin_ccw"); });
+bind("tipRight", function () { doMove(PULL.right); });
+bind("tipLeft", function () { doMove(PULL.left); });
+bind("tipDown", function () { doMove(PULL.down); });
+bind("tipUp", function () { doMove(PULL.up); });
+bind("undoBtn", undo);
+bind("resetBtn", function () { if (!tutorialOpen) loadLevel(levelIndex); });
+bind("hintBtn", showHint);
+bind("hintNext", function () { revealHint(false); });
+bind("hintAll", function () { revealHint(true); });
+bind("hintHide", hideHint);
+bind("menuBtn", openDrawer);
+bind("closeDrawer", closeDrawer);
+bind("replayBtn", function () { loadLevel(levelIndex); });
+bind("nextBtn", function () {
+  if (levelIndex < LEVELS.length - 1) { loadLevel(levelIndex + 1); return; }
+  var pos = CHAPTER_ORDER.indexOf(chapterId);
+  if (pos < CHAPTER_ORDER.length - 1) switchChapter(CHAPTER_ORDER[pos + 1], 0);
+  else switchChapter("classic", 0);
+});
+scrim.addEventListener("click", closeDrawer);
+/* Depth aids, split in three independent toggles, all living in
+   settings so they persist across levels, chapters and sessions:
+   - main aids (default ON): current slice volume, bottom grid,
+     marble + goal bottom cells and drop lines. Two faces kept in
+     sync — the eye button on the stage and its Settings switch.
+   - object aids (default OFF): ghost blocks' drop lines and bottom
+     cells (ghost style A). Likewise two synced faces — the Block
+     aids button under Lane aids on the stage, and Settings.
+   - color depth (default OFF): ghosts + slice volume tinted by
+     front-to-back depth order. Color depth button on the stage
+     under Block aids, and Settings.
+   No toggle touches another. */
+function setMainAids(on) {
+  settings.mainAids = !!on;
+  persist();
+  var btn = document.getElementById("depthToggle");
+  btn.setAttribute("aria-pressed", String(settings.mainAids));
+  btn.setAttribute("aria-label", settings.mainAids
+    ? "Lane, marble and goal aids on: current slice volume, bottom grid, and marble and goal cells and drop lines shown. Tap to hide them. Block aids are the separate button below."
+    : "Lane, marble and goal aids off: current slice volume, bottom grid, and marble and goal cells and drop lines hidden. Tap to show them. Block aids are the separate button below.");
+  document.getElementById("depthState").textContent =
+    settings.mainAids ? "ON" : "OFF";
+  document.getElementById("setMainAids")
+    .setAttribute("aria-checked", String(settings.mainAids));
+}
+function setObjectAids(on) {
+  settings.objectAids = !!on;
+  persist();
+  var btn = document.getElementById("blockToggle");
+  btn.setAttribute("aria-pressed", String(settings.objectAids));
+  btn.setAttribute("aria-label", settings.objectAids
+    ? "Block aids on: ghost blocks' drop lines and bottom cells shown. Tap to hide them. Same switch as Block depth aids in Settings."
+    : "Block aids off: ghost blocks' drop lines and bottom cells hidden. Tap to show them. Same switch as Block depth aids in Settings.");
+  document.getElementById("blockState").textContent =
+    settings.objectAids ? "ON" : "OFF";
+  document.getElementById("setObjectAids")
+    .setAttribute("aria-checked", String(settings.objectAids));
+}
+function setColorDepth(on) {
+  settings.colorDepth = !!on;
+  persist();
+  var btn = document.getElementById("colorToggle");
+  btn.setAttribute("aria-pressed", String(settings.colorDepth));
+  btn.setAttribute("aria-label", settings.colorDepth
+    ? "Color depth on: ghost blocks and your slice colored by depth order, front slice ice-cyan, then violet, pink, amber and coral toward the back, updating as the slab turns. Tap to return to ice-cyan volume and violet ghosts. Same switch as Color depth in Settings."
+    : "Color depth off: slice volume ice-cyan and ghost blocks violet. Tap to color ghosts and your slice by depth order, front slice ice-cyan, then violet, pink, amber and coral toward the back. Same switch as Color depth in Settings.");
+  document.getElementById("colorState").textContent =
+    settings.colorDepth ? "ON" : "OFF";
+  document.getElementById("setColorDepth")
+    .setAttribute("aria-checked", String(settings.colorDepth));
+}
+document.getElementById("depthToggle").addEventListener("click", function () {
+  setMainAids(!settings.mainAids);
+  uiClick();
+});
+document.getElementById("setMainAids").addEventListener("click", function () {
+  setMainAids(!settings.mainAids);
+  uiClick();
+});
+document.getElementById("blockToggle").addEventListener("click", function () {
+  setObjectAids(!settings.objectAids);
+  uiClick();
+});
+document.getElementById("setObjectAids").addEventListener("click", function () {
+  setObjectAids(!settings.objectAids);
+  uiClick();
+});
+document.getElementById("colorToggle").addEventListener("click", function () {
+  setColorDepth(!settings.colorDepth);
+  uiClick();
+});
+document.getElementById("setColorDepth").addEventListener("click", function () {
+  setColorDepth(!settings.colorDepth);
+  uiClick();
+});
+document.getElementById("setSound").addEventListener("click", function () {
+  settings.sound = !settings.sound;
+  persist();
+  this.setAttribute("aria-checked", String(settings.sound));
+  if (settings.sound) { ensureAudio(); uiClick(); }
+});
+document.getElementById("setHaptics").addEventListener("click", function () {
+  settings.haptics = !settings.haptics;
+  persist();
+  this.setAttribute("aria-checked", String(settings.haptics));
+  if (settings.haptics) vibrate(25);
+});
+
+var KEYMAP = {
+  ArrowRight: PULL.right, ArrowLeft: PULL.left,
+  ArrowDown: PULL.down, ArrowUp: PULL.up,
+  d: PULL.right, a: PULL.left, s: PULL.down, w: PULL.up,
+  q: "spin_ccw", e: "spin_cw"
+};
+document.addEventListener("keydown", function (e) {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (k === "Escape") {
+    closeDrawer(); hideHint();
+    if (tutorialOpen) closeTutorial();
+    return;
+  }
+  if (drawer.classList.contains("open")) return;
+  if (KEYMAP[k]) { e.preventDefault(); doMove(KEYMAP[k]); }
+  else if (k === "z") undo();
+  else if (k === "r") { if (!tutorialOpen) loadLevel(levelIndex); }
+  else if (k === "h") showHint();
+});
+
+/* Swipe / drag to tip (pull model, exactly one tip per gesture —
+   a long swipe must not re-cross the threshold and tip again; the
+   gesture is consumed until the finger lifts) + two-finger twist
+   to spin, one spin per gesture. */
+var pointers = {};
+var swipeStart = null, twist = null, twistSpent = false, hintFaded = false;
+function fadeSwipeHint() {
+  if (hintFaded) return;
+  hintFaded = true;
+  swipeHint.classList.add("fade");
+  setTimeout(function () { swipeHint.style.display = "none"; }, 600);
+}
+setTimeout(fadeSwipeHint, 9000);
+canvas.addEventListener("pointerdown", function (e) {
+  pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  var ids = Object.keys(pointers);
+  if (ids.length === 1 && !twistSpent) {
+    swipeStart = { id: e.pointerId, x: e.clientX, y: e.clientY, fired: false };
+  } else if (ids.length === 2) {
+    swipeStart = null;
+    var a = pointers[ids[0]], b = pointers[ids[1]];
+    twist = { ids: ids, angle: Math.atan2(b.y - a.y, b.x - a.x), fired: false };
+  }
+});
+canvas.addEventListener("pointermove", function (e) {
+  var p = pointers[e.pointerId];
+  if (!p) return;
+  p.x = e.clientX; p.y = e.clientY;
+  if (twist && !twist.fired) {
+    var a = pointers[twist.ids[0]], b = pointers[twist.ids[1]];
+    if (!a || !b) return;
+    if (Math.hypot(b.x - a.x, b.y - a.y) < 44) return;
+    var delta = Math.atan2(b.y - a.y, b.x - a.x) - twist.angle;
+    while (delta > Math.PI) delta -= Math.PI * 2;
+    while (delta < -Math.PI) delta += Math.PI * 2;
+    if (Math.abs(delta) > 0.55) {
+      twist.fired = true; twistSpent = true;
+      fadeSwipeHint();
+      doMove(delta > 0 ? "spin_cw" : "spin_ccw");
+    }
+    return;
+  }
+  if (swipeStart && swipeStart.id === e.pointerId && !swipeStart.fired) {
+    var dx = e.clientX - swipeStart.x, dy = e.clientY - swipeStart.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) >= 26) {
+      var dir = Math.abs(dx) > Math.abs(dy)
+        ? (dx > 0 ? "right" : "left")
+        : (dy > 0 ? "down" : "up");
+      /* Consume the gesture: further travel in this same swipe —
+         however long — never fires again. endPointer clears
+         swipeStart on lift, so the next separate swipe re-arms. */
+      swipeStart.fired = true;
+      fadeSwipeHint();
+      doMove(PULL[dir]);
+    }
+  }
+});
+function endPointer(e) {
+  delete pointers[e.pointerId];
+  if (swipeStart && swipeStart.id === e.pointerId) swipeStart = null;
+  if (twist && twist.ids.indexOf(String(e.pointerId)) !== -1) twist = null;
+  if (Object.keys(pointers).length === 0) twistSpent = false;
+}
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", endPointer);
+
+/* ---------------- Chapter switching ---------------- */
+function switchChapter(id, idx) {
+  if (!CHAPTERS[id]) return;
+  chapterId = id; CHAPTER = CHAPTERS[id];
+  DIM = CHAPTER.dims; LEVELS = CHAPTER.levels;
+  resize(); /* footprint depends on depth */
+  loadLevel(idx === undefined ? chapterLevelIndex[id] : idx);
+}
+
+/* ---------------- Chapter tutorials ----------------
+   One short tutorial per chapter, on the chapter's first level
+   (Levels 1 / 6 / 16), teaching only what that chapter introduces:
+   - Ch. 1 · Depth 1: goal, spin, tip/swipe/flip, Challenge turns.
+   - Ch. 2 · Depth 2: lanes, solid vs ghost, lane-hop, slice
+     volume + bottom grid, goal ring.
+   - Ch. 3 · Depth 4: four lanes and depth order, ghost distance
+     fade, Color depth toggle, Block aids toggle.
+   Four overlay steps each, on the real level, highlighting the
+   relevant button/chip (gold pulse) or board element (gold ring).
+   Spin/tip/lane-hop steps are interactive: the player performs
+   the prompted move and the tutorial advances once it settles.
+   Practice moves never count — the board resets (or the pre-replay
+   position is restored) when the tutorial closes. Skippable,
+   replayable from the drawer, seen flags persisted per chapter.
+   While it is open, non-prompted moves nudge the card instead of
+   costing a turn; Undo/Reset/Hint are inert. */
+var tutorialOpen = false, tutorialStep = 0, tutorialChapter = "classic";
+var tutorialPracticeMoved = false, tutorialAwaiting = false;
+var tutorialDoneSteps = {}, tutorialReturn = null, tutorialToken = 0;
+var CHAPTER_TUTORIALS = {
+  classic: [
+    { glyph: "◎", title: "The goal", board: ["marble", "goal"],
+      text: "Roll the <b>orange marble</b> into the <b>green goal</b> — both ringed " +
+        "in gold. Gravity always pulls <b>down the screen</b>; you rotate the slab, " +
+        "and the marble slides until a wall or the edge stops it. Touching the goal wins." },
+    { glyph: "⟳", title: "Spin", dom: ["spinCcw", "spinCw"],
+      prompt: { moves: ["spin_cw", "spin_ccw"],
+                text: "👆 Your turn: tap a highlighted SPIN button (or Q / E)" },
+      text: "<b>Spin ⟲ ⟳</b> turns the slab in its plane, swinging gravity sideways. " +
+        "This is a practice move — the board resets when the tutorial ends, so it " +
+        "won't cost you a turn." },
+    { glyph: "▶", title: "Tip, swipe & the flip",
+      dom: ["tipLeft", "tipUp", "tipDown", "tipRight"],
+      prompt: { moves: ["tip_left", "tip_right", "tip_up", "tip_down"],
+                text: "👆 Your turn: swipe the slab any way, or tap a TIP button" },
+      text: "<b>Tip</b> pulls the slab the way you swipe — the front face follows " +
+        "your finger and the slab goes <b>edge-on</b>. Chapter 1 is <b>one cell " +
+        "thick</b>: tip the <b>same way twice</b> and gravity reverses while the " +
+        "marble barely moves. That <b>flip</b> is how you climb." },
+    { glyph: "★", title: "The challenge", dom: ["challengeLine", "movesPill"],
+      text: "Every level has a <b>challenge</b>: beat Level 1 in <b>2 turns</b> " +
+        "for a ★. The counter tracks your moves — <b>Undo</b>, <b>Hint</b> and " +
+        "<b>Reset</b> are always free. Ready? The board resets to a fresh start." }
+  ],
+  thick: [
+    { glyph: "▦", title: "Two lanes", dom: ["orientChip"], board: ["volume"],
+      text: "The slab is now <b>2 lanes thick</b> — a front lane and a back lane. " +
+        "The chip on the board names the lane you're in, and the <b>ice-cyan " +
+        "volume</b> is your slice: the plane the marble actually falls in." },
+    { glyph: "◧", title: "Solid, ghost & goal ring",
+      board: ["solid", "ghost", "goal"],
+      text: "<b>Solid violet blocks</b> share your slice and stop you. <b>Dashed " +
+        "ghost blocks</b> live in the other lane — you roll right through them. " +
+        "The goal is always a solid green disc; its ring is <b>solid</b> in your " +
+        "slice, <b>dashed</b> in the other lane." },
+    { glyph: "⇄", title: "Lane-hop", dom: ["tipDown"],
+      prompt: { moves: ["tip_up"],
+                text: "👆 Your turn: swipe down, or tap TIP ▼" },
+      text: "Now a single tip has teeth: pull down and gravity points <b>through " +
+        "the slab</b>, so the marble <b>lane-hops</b> into the other lane. " +
+        "Practice move — the board resets after the tutorial." },
+    { glyph: "◉", title: "Volume & bottom grid",
+      dom: ["depthToggle"], board: ["bottom", "volume"],
+      tryText: "👆 Try it: tap Lane aids to hide the aids, tap again to bring them back",
+      text: "The slab's bottom face is <b>graph paper</b>: each row is a lane, " +
+        "with the marble's <b>orange cell</b> and the goal's <b>green cell</b> " +
+        "under their drop lines. The <b>Lane aids</b> eye button hides the " +
+        "volume and grid for a cleaner board." }
+  ],
+  deep: [
+    { glyph: "▤", title: "Four lanes", dom: ["orientChip"], board: ["volume"],
+      text: "The slab is <b>4 lanes thick</b>, numbered 1–4 on the chip. One tip " +
+        "can now slide the marble across <b>two or three lanes</b> at once — " +
+        "check which lane you're in before you tip." },
+    { glyph: "◧", title: "Ghosts fade with distance",
+      board: ["solid", "ghost"],
+      text: "Solid still means <b>your slice</b>, dashed still means <b>another " +
+        "lane</b> — but now ghosts <b>fade with lane distance</b>. The adjacent " +
+        "lane, the one you can hop into next, reads loudest; far lanes whisper." },
+    { glyph: "◐", title: "Color depth", dom: ["colorToggle"],
+      tryText: "👆 Try it: tap Color depth, look, tap again to switch back",
+      text: "Want depth in color? <b>Color depth</b> tints ghosts and your slice " +
+        "by <b>front-to-back order</b> — front row ice-cyan, then violet, pink, " +
+        "amber — and re-colors as the slab turns. Off by default; leave it on " +
+        "if it helps." },
+    { glyph: "⌖", title: "Block aids", dom: ["blockToggle"],
+      tryText: "👆 Try it: tap Block aids to see ghost drop lines",
+      text: "<b>Block aids</b> add a <b>drop line and bottom cell</b> for ghost " +
+        "blocks, so you can read a ghost's exact lane. At depth 4 only " +
+        "<b>adjacent-lane</b> ghosts get a line — farther ones keep a faint " +
+        "cell, so the board never turns to spaghetti. Off by default." }
+  ]
+};
+function currentTutorialStep() {
+  return tutorialOpen ? CHAPTER_TUTORIALS[tutorialChapter][tutorialStep] : null;
+}
+function clearTutorialHighlights() {
+  var lit = document.querySelectorAll(".tut-highlight");
+  for (var i = 0; i < lit.length; i++) lit[i].classList.remove("tut-highlight");
+  tutBoardHighlight = [];
+}
+function renderTutorial() {
+  var steps = CHAPTER_TUTORIALS[tutorialChapter];
+  var step = steps[tutorialStep];
+  var chapter = CHAPTERS[tutorialChapter];
+  document.getElementById("tutStep").textContent =
+    "CHAPTER " + chapter.num + " · DEPTH " + chapter.depth +
+    " · LEVEL " + (chapter.offset + 1) +
+    " — STEP " + (tutorialStep + 1) + " OF " + steps.length;
+  document.getElementById("tutTitle").innerHTML =
+    "<span class='glyph'>" + step.glyph + "</span>" + step.title;
+  document.getElementById("tutText").innerHTML = step.text;
+  clearTutorialHighlights();
+  (step.dom || []).forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.add("tut-highlight");
+  });
+  stageEl.classList.toggle("tut-show-aids",
+    (step.dom || []).some(function (id) {
+      return id === "depthToggle" || id === "blockToggle" ||
+             id === "colorToggle";
+    }));
+  stageEl.classList.toggle("tut-show-chip",
+    (step.dom || []).indexOf("orientChip") !== -1);
+  tutBoardHighlight = (step.board || []).slice();
+  var promptEl = document.getElementById("tutPrompt");
+  var promptPending = !!(step.prompt && !tutorialDoneSteps[tutorialStep]);
+  if (promptPending) {
+    promptEl.textContent = step.prompt.text; promptEl.hidden = false;
+  } else if (step.tryText) {
+    promptEl.textContent = step.tryText; promptEl.hidden = false;
+  } else {
+    promptEl.hidden = true;
+  }
+  var dots = document.getElementById("tutDots");
+  dots.innerHTML = "";
+  steps.forEach(function (_, i) {
+    var d = document.createElement("span");
+    if (i <= tutorialStep) d.className = "on";
+    dots.appendChild(d);
+  });
+  document.getElementById("tutBack").disabled = tutorialStep === 0;
+  var next = document.getElementById("tutNext");
+  next.disabled = promptPending;
+  next.textContent = promptPending ? "Try it 👆"
+    : tutorialStep === steps.length - 1 ? "Play ▶" : "Next ▶";
+}
+function showTutorial(id) {
+  tutorialChapter = CHAPTER_TUTORIALS[id] ? id : chapterId;
+  tutorialOpen = true; tutorialStep = 0;
+  tutorialDoneSteps = {};
+  tutorialPracticeMoved = false; tutorialAwaiting = false;
+  tutorialToken++;
+  hideHint();
+  fadeSwipeHint();
+  document.getElementById("tutorial").hidden = false;
+  stageEl.classList.add("tut-open");
+  renderTutorial();
+}
+/* First entry to a chapter's first level teaches what's new. */
+function maybeShowChapterTutorial() {
+  if (levelIndex === 0 && !tutorialsSeen[chapterId] && !tutorialOpen) {
+    showTutorial(chapterId);
+  }
+}
+function advanceTutorial() {
+  var steps = CHAPTER_TUTORIALS[tutorialChapter];
+  if (tutorialStep < steps.length - 1) { tutorialStep++; renderTutorial(); }
+  else closeTutorial();
+}
+/* A prompted practice move has settled: mark the step done and
+   advance after a beat, so the player sees the result first. */
+function tutorialMoveSettled() {
+  if (!tutorialOpen || !tutorialAwaiting || busy || queuedMove) return;
+  tutorialAwaiting = false;
+  tutorialDoneSteps[tutorialStep] = true;
+  var token = ++tutorialToken, fromStep = tutorialStep;
+  setTimeout(function () {
+    if (token !== tutorialToken || !tutorialOpen ||
+        tutorialStep !== fromStep) return;
+    advanceTutorial();
+  }, reducedMotion ? 60 : 520);
+}
+function nudgeTutorial() {
+  var el = document.getElementById("tutorial");
+  el.classList.remove("nudge"); void el.offsetWidth; el.classList.add("nudge");
+  vibrate(20);
+}
+function closeTutorial() {
+  if (!tutorialOpen) return;
+  tutorialToken++;
+  tutorialOpen = false; tutorialAwaiting = false;
+  document.getElementById("tutorial").hidden = true;
+  stageEl.classList.remove("tut-open", "tut-show-aids", "tut-show-chip");
+  clearTutorialHighlights();
+  tutorialsSeen[tutorialChapter] = true;
+  persist();
+  var ret = tutorialReturn; tutorialReturn = null;
+  var practice = tutorialPracticeMoved; tutorialPracticeMoved = false;
+  if (ret) {
+    /* Replay: put the player back where they were. */
+    if (ret.chapter !== chapterId) {
+      chapterId = ret.chapter; CHAPTER = CHAPTERS[chapterId];
+      DIM = CHAPTER.dims; LEVELS = CHAPTER.levels;
+      resize();
+    }
+    loadLevel(ret.level, ret.state);
+  } else if (practice) {
+    loadLevel(levelIndex); /* practice moves never count */
+  }
+}
+/* Navigating to another level (drawer, Next) closes an open
+   tutorial without marking it seen — it will teach again on the
+   next entry to that chapter's first level. */
+function hideTutorialForLoad() {
+  if (!tutorialOpen) return;
+  tutorialToken++;
+  tutorialOpen = false; tutorialAwaiting = false;
+  tutorialPracticeMoved = false; tutorialReturn = null;
+  document.getElementById("tutorial").hidden = true;
+  stageEl.classList.remove("tut-open", "tut-show-aids", "tut-show-chip");
+  clearTutorialHighlights();
+}
+/* Replay from the drawer: jump to the chapter's first level, teach
+   on the real board, then restore the position the player left. */
+function replayTutorial(id) {
+  var ret = tutorialOpen ? tutorialReturn
+    : { chapter: chapterId, level: levelIndex,
+        state: (won || busy) ? null : snapshot() };
+  if (id === chapterId) loadLevel(0);
+  else switchChapter(id, 0);
+  tutorialReturn = ret; /* loadLevel cleared it via hideTutorialForLoad */
+  if (!tutorialOpen) showTutorial(id);
+}
+bind("tutNext", advanceTutorial);
+bind("tutBack", function () {
+  if (tutorialStep > 0) { tutorialToken++; tutorialStep--; renderTutorial(); }
+});
+bind("tutSkip", closeTutorial);
+document.querySelectorAll(".tut-replay").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    uiClick(); closeDrawer();
+    replayTutorial(btn.getAttribute("data-tutorial"));
+  });
+});
+
+/* ---------------- Init ----------------
+   Apply saved settings and resume where the player left off (or
+   start the campaign at Chapter 1). loadLevel() opens the chapter
+   tutorial itself on first entry to Levels 1 / 6 / 16. */
+selfCheckLevels();
+setMainAids(settings.mainAids);
+setObjectAids(settings.objectAids);
+setColorDepth(settings.colorDepth);
+document.getElementById("setSound")
+  .setAttribute("aria-checked", String(settings.sound));
+document.getElementById("setHaptics")
+  .setAttribute("aria-checked", String(settings.haptics));
+buildWallset();
+resize();
+if (resumePoint) {
+  chapterId = resumePoint.chapter; CHAPTER = CHAPTERS[chapterId];
+  DIM = CHAPTER.dims; LEVELS = CHAPTER.levels;
+  chapterLevelIndex[chapterId] = resumePoint.level;
+  resize();
+  loadLevel(resumePoint.level, resumePoint.state);
+} else {
+  loadLevel(0);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
