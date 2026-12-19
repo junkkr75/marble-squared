@@ -334,10 +334,10 @@
 <body>
 <div id="app">
   <header id="hud">
-    <button id="menuBtn" class="chunky" type="button" aria-label="Open menu: levels, help, settings">☰</button>
+    <button id="menuBtn" class="chunky" type="button" aria-label="Open the menu for levels, help, and settings">☰</button>
     <div id="levelInfo">
       <div id="levelTitle"><span class="lv">Level 1</span> · First Spin</div>
-      <div id="challengeLine">Challenge: beat in <b>2 turns</b></div>
+      <div id="challengeLine">Challenge: complete the level in <b>2 turns</b></div>
     </div>
     <div id="movesPill" aria-label="Moves used">
       <div class="num" id="movesNum">0</div>
@@ -346,11 +346,11 @@
   </header>
 
   <main id="stage">
-    <canvas id="game" aria-label="Marble Squared game board. Swipe to tip the board. Use the buttons below to spin and tip."></canvas>
+    <canvas id="game" aria-label="Marble Squared game board. Swipe to tilt the board, or use the buttons below to spin and tilt it."></canvas>
     <div class="stage-chip" id="orientChip"><b>Front view</b></div>
     <div id="aidToggles">
     <button id="depthToggle" class="chunky aid-toggle" type="button" aria-pressed="true" title="Lane aids"
-      aria-label="Lane aids on. Glowing box, bottom grid, and marble and goal marks shown. Tap to hide them.">
+      aria-label="Lane aids are on. The glowing lane box, bottom grid, and marble and goal markers are visible. Tap to hide them.">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z"/>
@@ -359,7 +359,7 @@
       </svg>
     </button>
     <button id="blockToggle" class="chunky aid-toggle" type="button" aria-pressed="false" title="Block aids"
-      aria-label="Block aids off. Tap to draw a line under each block. The line shows its lane. Same as Block aids in Settings.">
+      aria-label="Block aids are off. Tap to draw a line beneath each block indicating its lane. This is the same control as Block aids in Settings.">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="4" y="2.5" width="16" height="13" rx="3.5" stroke-dasharray="3.2 2.6"/>
@@ -368,7 +368,7 @@
       </svg>
     </button>
     <button id="colorToggle" class="chunky aid-toggle" type="button" aria-pressed="false" title="Color depth"
-      aria-label="Color depth off. Tap to color each lane, front to back. Same as Color depth in Settings.">
+      aria-label="Color depth is off. Tap to color each lane according to its front-to-back position. This is the same control as Color depth in Settings.">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2"
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="3" y="10" width="12" height="11" rx="3" stroke="#22d3ee"/>
@@ -378,7 +378,7 @@
       </svg>
     </button>
     </div>
-    <div id="swipeHint">↔ Swipe the board to tip it ↕</div>
+    <div id="swipeHint">↔ Swipe the board to tilt it ↕</div>
     <div id="aidToast" aria-live="polite"></div>
 
     <section id="tutorial" hidden aria-live="polite" aria-label="How to play tutorial">
@@ -406,7 +406,7 @@
 
     <section id="winCard" hidden aria-live="polite">
       <div id="winStar">★</div>
-      <div id="winTitle">Challenge met!</div>
+      <div id="winTitle">Challenge completed!</div>
       <div id="winText"></div>
       <div class="win-btns">
         <button id="replayBtn" class="chunky" type="button">↺ Replay</button>
@@ -418,12 +418,12 @@
 
   <nav id="controls" aria-label="Game controls">
     <div class="ctl-row">
-      <button id="spinCcw" class="chunky ctl-btn" type="button" aria-label="Spin board left (Q)">⟲<span class="sub">SPIN</span></button>
-      <button id="tipLeft" class="chunky ctl-btn tip-btn" type="button" aria-label="Tip left, like swiping left">◀<span class="sub">TIP</span></button>
-      <button id="tipUp" class="chunky ctl-btn tip-btn" type="button" aria-label="Tip up, like swiping up">▲<span class="sub">TIP</span></button>
-      <button id="tipDown" class="chunky ctl-btn tip-btn" type="button" aria-label="Tip down, like swiping down">▼<span class="sub">TIP</span></button>
-      <button id="tipRight" class="chunky ctl-btn tip-btn" type="button" aria-label="Tip right, like swiping right">▶<span class="sub">TIP</span></button>
-      <button id="spinCw" class="chunky ctl-btn" type="button" aria-label="Spin board right (E)">⟳<span class="sub">SPIN</span></button>
+      <button id="spinCcw" class="chunky ctl-btn" type="button" aria-label="Spin the board to the left (Q)">⟲<span class="sub">SPIN</span></button>
+      <button id="tipLeft" class="chunky ctl-btn tip-btn" type="button" aria-label="Tilt the board to the left (equivalent to swiping left)">◀<span class="sub">TILT</span></button>
+      <button id="tipUp" class="chunky ctl-btn tip-btn" type="button" aria-label="Tilt the board upward (equivalent to swiping up)">▲<span class="sub">TILT</span></button>
+      <button id="tipDown" class="chunky ctl-btn tip-btn" type="button" aria-label="Tilt the board downward (equivalent to swiping down)">▼<span class="sub">TILT</span></button>
+      <button id="tipRight" class="chunky ctl-btn tip-btn" type="button" aria-label="Tilt the board to the right (equivalent to swiping right)">▶<span class="sub">TILT</span></button>
+      <button id="spinCw" class="chunky ctl-btn" type="button" aria-label="Spin the board to the right (E)">⟳<span class="sub">SPIN</span></button>
     </div>
     <div class="ctl-row">
       <button id="undoBtn" class="chunky ctl-btn util-btn" type="button">↩ Undo</button>
@@ -436,92 +436,102 @@
 <div id="scrim"></div>
 <aside id="drawer" aria-label="Menu">
   <h2>MARBLE <span class="sq">SQUARED</span></h2>
-  <div class="tagline">30 levels. 3 chapters. The board gets thicker.
-    Chapter 1: flip. Chapter 2: change lanes. Chapter 3: 4 lanes.</div>
+  <div class="tagline">Thirty levels across three chapters, with the board
+    growing thicker in each one. Chapter 1 introduces flipping, Chapter 2
+    adds a second lane, and Chapter 3 expands the board to four lanes.</div>
   <div id="progressLine">★ 0/30 stars · 0/30 solved</div>
 
   <h3>Levels · 30</h3>
   <div id="levelList"></div>
 
   <h3>How to play</h3>
-  <p class="how"><b>Roll</b> the <b>orange marble</b> into the <b>green goal</b>.
-    Gravity pulls <b>down</b>. The marble slides until a wall or the edge stops it.
-    Touch the goal to win. You do not need to stop on it.</p>
-  <p class="how"><b>Spin ⟲ ⟳</b> turns the board. Gravity pulls <b>sideways</b>.
-    <b>Swipe</b> the board, or tap <b>TIP ◀ ▲ ▼ ▶</b>. The board turns sideways.
-    You see its thin edge.</p>
-  <p class="how">A <b>lane</b> is one layer of the board, front to back.
-    The front lane sits <b>down-left</b>. The back lane sits <b>up-right</b>, behind it.
-    The <b>glowing light-blue box</b> shows your lane.
-    The label above the board names it too.
-    In <b>side view</b>, the box covers all lanes.</p>
-  <p class="how"><b>Solid blocks</b> are in your lane. They stop you.
-    <b>Ghost blocks</b> are in other lanes. They look dashed. Roll through them.
-    A <b>solid ring</b> means the goal is in your lane.
-    A <b>dashed ring</b> means it is not.</p>
-  <p class="how">Look at the <b>grid</b> at the bottom. Each row is one lane.
-    <b>Orange</b> marks the marble. <b>Green</b> marks the goal.
-    Lines join them to their marks. Tap the <b>eye</b> button to hide or show these aids.
-    <b>Block aids</b> draw a line under each block. The line shows its lane.
-    <b>Color depth</b> colors each lane. Front is <b>light blue</b>.
-    Then violet, pink and orange. Colors move when the board turns.</p>
-  <p class="how"><b>Chapter 1 · Levels 1–10 · 1 lane.</b>
-    Tip the same way <b>twice</b> to flip gravity.
-    First tip: the marble does not slide. Second tip: gravity points <b>up</b>.
-    Now the marble can go up.</p>
-  <p class="how"><b>Chapter 2 · Levels 11–20 · 2 lanes.</b>
-    Tip the board. Gravity pulls <b>through</b> the board.
-    The marble moves to the other lane. Use this in every level.
-    Block aids turn <b>on by themselves</b> here.</p>
-  <p class="how"><b>Chapter 3 · Levels 21–30 · 4 lanes.</b>
-    The label shows your lane number. One tip can cross <b>2 or 3 lanes</b>.
-    Near ghosts look <b>bright</b>. Far ghosts look <b>faint</b>.
-    Block aids draw lines for your lane and the next lane.
-    Far blocks get a faint mark.</p>
-  <p class="how">Beat the <b>challenge</b> number to earn a <b>★</b>.
-    It is the fewest moves possible.
-    The game saves your progress and settings on this device.
-    It opens where you left off.</p>
-  <p class="how">Each chapter starts with a short lesson.
-    Tap to play a lesson again:</p>
-  <button class="chunky tut-replay" type="button" data-tutorial="classic">▶ Play Chapter 1 lesson · Level 1</button>
-  <button class="chunky tut-replay" type="button" data-tutorial="thick">▶ Play Chapter 2 lesson · Level 11</button>
-  <button class="chunky tut-replay" type="button" data-tutorial="deep">▶ Play Chapter 3 lesson · Level 21</button>
+  <p class="how">Guide the <b>orange marble</b> into the <b>green goal</b>.
+    Gravity pulls downward, and the marble slides until a block or the edge
+    of the board stops it. The level is complete as soon as the marble
+    touches the goal; it does not need to stop there.</p>
+  <p class="how">Use <b>Spin ⟲ ⟳</b> to rotate the board so that gravity
+    pulls sideways instead of downward. Swipe the board, or tap a
+    <b>TILT ◀ ▲ ▼ ▶</b> button, to turn it onto its side; in this side view,
+    you see the board's narrow edge. On a keyboard, press Q or E to spin,
+    and use the arrow keys or W, A, S, and D to tilt.</p>
+  <p class="how">A <b>lane</b> is one layer of the board, running from front
+    to back. In front view, the front lane is offset toward the lower left
+    and the back lane toward the upper right, behind it. The
+    <b>glowing box</b> marks the lane containing the marble, and the label
+    above the board identifies that lane. In side view, the box spans all
+    lanes at once.</p>
+  <p class="how"><b>Solid blocks</b> occupy the marble's lane and will stop
+    it. <b>Ghost blocks</b>, shown with dashed outlines, occupy other lanes,
+    so the marble passes through them. A <b>solid ring</b> around the goal
+    indicates that it is in the marble's lane; a <b>dashed ring</b> indicates
+    that it is in a different lane.</p>
+  <p class="how">The <b>grid</b> along the bottom of the board represents
+    the lanes, with one row per lane. An <b>orange</b> marker indicates the
+    marble's lane and a <b>green</b> marker indicates the goal's lane, each
+    connected to its object by a line. Tap the <b>eye</b> button to show or
+    hide these lane aids. <b>Block aids</b> add a line beneath each block to
+    indicate its lane. <b>Color depth</b> colors the lanes from front to
+    back — light blue, violet, pink, then amber — and the colors follow that
+    order as the board turns.</p>
+  <p class="how"><b>Chapter 1 · Levels 1–10 · One lane.</b>
+    Tilt the board twice in the same direction to reverse gravity. The first
+    tilt turns the board onto its side without moving the marble; the second
+    directs gravity upward, allowing the marble to rise.</p>
+  <p class="how"><b>Chapter 2 · Levels 11–20 · Two lanes.</b>
+    Tilting the board directs gravity through its depth, causing the marble
+    to slide into the other lane. Every level in this chapter requires at
+    least one lane change. Block aids switch on automatically when you first
+    reach this chapter, although you can turn them off at any time.</p>
+  <p class="how"><b>Chapter 3 · Levels 21–30 · Four lanes.</b>
+    The label above the board shows the marble's lane number, and a single
+    tilt can carry it across two or three lanes. Ghost blocks appear brighter
+    when they are near the marble's lane and fainter when they are farther
+    away. Block aids draw lines for blocks in the marble's lane and the
+    adjacent lane, while more distant blocks receive a faint marker.</p>
+  <p class="how">Each level has a <b>challenge</b> target equal to the
+    minimum possible number of turns. Complete the level within that target
+    to earn a <b>★</b>. Your progress, best results, and settings are saved
+    on this device, and the game reopens where you left off.</p>
+  <p class="how">Each chapter begins with a short interactive tutorial.
+    You can replay any of them here:</p>
+  <button class="chunky tut-replay" type="button" data-tutorial="classic">▶ Replay the Chapter 1 tutorial · Level 1</button>
+  <button class="chunky tut-replay" type="button" data-tutorial="thick">▶ Replay the Chapter 2 tutorial · Level 11</button>
+  <button class="chunky tut-replay" type="button" data-tutorial="deep">▶ Replay the Chapter 3 tutorial · Level 21</button>
 
   <h3>Settings</h3>
   <button class="set-row" type="button" role="switch" aria-checked="true" id="setMainAids">
     <span class="set-meta">Lane aids
-      <span class="set-sub">Show the glowing box, bottom grid, and marble + goal marks. Same as the eye button on the board.</span>
+      <span class="set-sub">Shows the glowing lane box, the bottom grid, and the marble and goal markers. This is the same control as the eye button on the board.</span>
     </span>
     <span class="switch" aria-hidden="true"></span>
   </button>
   <button class="set-row" type="button" role="switch" aria-checked="false" id="setObjectAids">
     <span class="set-meta">Block aids
-      <span class="set-sub">Draw a line under each block. The line shows its lane. Turns on in Chapter 2. Same as the dashed-block button on the board.</span>
+      <span class="set-sub">Draws a line beneath each block to indicate its lane. This switches on automatically in Chapter 2 and is the same control as the dashed-block button on the board.</span>
     </span>
     <span class="switch" aria-hidden="true"></span>
   </button>
   <button class="set-row" type="button" role="switch" aria-checked="false" id="setColorDepth">
     <span class="set-meta">Color depth
-      <span class="set-sub">Color each lane, front to back:
+      <span class="set-sub">Colors each lane according to its current front-to-back position:
         <span class="depth-dot" style="color:#22d3ee">●</span> front
         <span class="depth-dot" style="color:#a78bfa">●</span> 2nd
         <span class="depth-dot" style="color:#f472b6">●</span> 3rd
         <span class="depth-dot" style="color:#fbbf24">●</span> 4th
-        <span class="depth-dot" style="color:#f87171">●</span> back.
-        Same as the layers button on the board.</span>
+        <span class="depth-dot" style="color:#f87171">●</span> back (side view).
+        This is the same control as the layers button on the board.</span>
     </span>
     <span class="switch" aria-hidden="true"></span>
   </button>
   <button class="set-row" type="button" role="switch" aria-checked="true" id="setSound">
     <span class="set-meta">Sound
-      <span class="set-sub">Play sounds when you move and win.</span>
+      <span class="set-sub">Plays sound effects when the marble moves and when you complete a level.</span>
     </span>
     <span class="switch" aria-hidden="true"></span>
   </button>
   <button class="set-row" type="button" role="switch" aria-checked="true" id="setHaptics">
     <span class="set-meta">Vibration
-      <span class="set-sub">Phone buzzes when you move and win.</span>
+      <span class="set-sub">Vibrates briefly when the marble moves and when you complete a level.</span>
     </span>
     <span class="switch" aria-hidden="true"></span>
   </button>
@@ -576,49 +586,49 @@
      Levels 1 / 11 / 21, skippable, replayable from the drawer.
    ============================================================ */
 var LEVELS_CLASSIC = [
-  { name: "First Spin", tag: "gravity, sideways", par: 2,
+  { name: "First Spin", tag: "Sideways gravity", par: 2,
     start: [1,4,0], goal: [2,1,0],
     walls: [[3,0,0],[3,2,0],[4,2,0],[2,3,0],[4,3,0]],
-    direction: "Spin swings gravity sideways. Roll along the floor first, then spin again to climb the column under the goal." },
-  { name: "The Flip", tag: "tip it over", par: 3,
+    direction: "Spin the board so that gravity pulls sideways. Roll along the bottom first, then spin again to climb the column beneath the goal." },
+  { name: "The Flip", tag: "Tilt the board over", par: 3,
     start: [1,4,0], goal: [0,4,0],
     walls: [[3,0,0],[2,1,0],[4,1,0],[0,3,0],[4,3,0],[2,4,0],[3,4,0]],
-    direction: "The slab's secret: tip it over twice and gravity reverses — the first tip points gravity through the thin side, so the marble doesn't slide sideways on the way." },
-  { name: "Over and Back", tag: "flip, slide, drop", par: 4,
+    direction: "Tilt the board twice in the same direction to reverse gravity. The first tilt directs gravity through the board's narrow edge, so the marble does not slide sideways during the turn." },
+  { name: "Over and Back", tag: "Flip, slide, and drop", par: 4,
     start: [2,4,0], goal: [0,3,0],
     walls: [[1,0,0],[2,0,0],[4,1,0],[0,2,0],[1,2,0],[3,3,0],[3,4,0]],
-    direction: "Flip gravity first, ride the top edge across, then let the far column drop you onto the goal." },
-  { name: "The Long Edge", tag: "around the rim", par: 5,
+    direction: "Reverse gravity first, travel across the top edge, and then allow the far column to carry the marble down onto the goal." },
+  { name: "The Long Edge", tag: "Around the edge", par: 5,
     start: [1,2,0], goal: [3,3,0],
     walls: [[4,0,0],[3,1,0],[2,2,0],[3,2,0],[4,2,0],[0,3,0],[0,4,0]],
-    direction: "The direct column is walled off. Flip, then walk the marble around the rim — every spin is a new downhill." },
-  { name: "Thin Ice", tag: "one cell thick, no mercy", par: 6,
+    direction: "The direct column is blocked. Reverse gravity, then move the marble around the edge of the board; each spin changes which direction is downhill." },
+  { name: "Thin Ice", tag: "One cell thick", par: 6,
     start: [1,1,0], goal: [3,4,0],
     walls: [[0,1,0],[2,1,0],[3,1,0],[4,2,0],[2,3,0],[1,4,0],[2,4,0]],
-    direction: "Flip first, then spiral around the rim. Each wall is a floor waiting for its turn." },
+    direction: "Reverse gravity first, then work your way around the edge. Each block can serve as a floor once the board has turned." },
   /* Levels 6-10 were solver-generated for the 10/10/10 campaign:
      pars 6-10, near-unique shortest lines (one or two), each
      opening with the flip and zigzagging the thin slab. */
-  { name: "Second Skin", tag: "flip, then zigzag", par: 6,
+  { name: "Second Skin", tag: "Flip, then zigzag", par: 6,
     start: [4,3,0], goal: [1,1,0],
     walls: [[0,0,0],[3,0,0],[1,2,0],[3,2,0],[1,3,0],[0,4,0],[1,4,0],[3,4,0],[4,4,0]],
-    direction: "Ride a column up, zigzag across the slab, then climb into the goal from below." },
-  { name: "The Staircase", tag: "seven turns, one staircase", par: 7,
+    direction: "Travel up a column, zigzag across the board, and then climb into the goal from below." },
+  { name: "The Staircase", tag: "Seven turns, one staircase", par: 7,
     start: [2,2,0], goal: [4,1,0],
     walls: [[3,0,0],[1,1,0],[0,2,0],[1,2,0],[0,3,0],[4,3,0],[0,4,0]],
-    direction: "Climb the middle column, then walk the staircase down into the goal, one step at a time." },
-  { name: "The Detour", tag: "eight turns around the wall", par: 8,
+    direction: "Climb the central column, then descend the staircase into the goal one step at a time." },
+  { name: "The Detour", tag: "Eight turns around the wall", par: 8,
     start: [0,1,0], goal: [3,1,0],
     walls: [[1,1,0],[2,1,0],[4,1,0],[1,2,0],[2,2,0],[4,2,0],[2,4,0]],
-    direction: "The goal is three cells away and completely walled off. Flip up the left edge, cross the top, and drop down its column from above." },
-  { name: "Switchback", tag: "nine turns · switchbacks", par: 9,
+    direction: "The goal is only three cells away, but it is completely enclosed. Reverse gravity to climb the left edge, cross the top, and drop into its column from above." },
+  { name: "Switchback", tag: "Nine turns · switchbacks", par: 9,
     start: [4,2,0], goal: [1,0,0],
     walls: [[2,0,0],[4,0,0],[1,1,0],[3,1,0],[1,2,0],[3,2,0],[2,3,0],[0,4,0],[4,4,0]],
-    direction: "Switchback across the slab, flipping gravity at every turn, then roll along the floor into the goal." },
-  { name: "One Cell Thick", tag: "ten turns · chapter finale", par: 10,
+    direction: "Move back and forth across the board, reversing gravity at each turn, and finish by rolling along the bottom into the goal." },
+  { name: "One Cell Thick", tag: "Ten turns · chapter finale", par: 10,
     start: [0,1,0], goal: [3,0,0],
     walls: [[1,0,0],[4,0,0],[1,1,0],[2,1,0],[2,2,0],[3,2,0],[0,3,0],[3,3,0],[1,4,0]],
-    direction: "The chapter finale: flip, then climb the staircase one cell at a time across the top, and drop down the far side onto the goal." }
+    direction: "Reverse gravity, climb the staircase one cell at a time across the top, and then drop down the far side onto the goal." }
 ];
 
 /* Chapter 2 levels (2 x 5 x 5), pars 4-12 staircase. The first
@@ -626,46 +636,46 @@ var LEVELS_CLASSIC = [
    the campaign. Every level has a unique shortest line and a
    lane-hop is required for par — unsolvable without one at all. */
 var LEVELS_THICK = [
-  { name: "Two Lanes", tag: "tip once, change lanes", par: 4,
+  { name: "Two Lanes", tag: "Tilt once to change lanes", par: 4,
     start: [3,0,0], goal: [0,3,0],
     walls: [[2,0,0],[2,1,0],[1,2,0],[4,2,0],[1,3,0],[3,3,0],[4,4,0],[1,1,1],[2,1,1],[3,1,1]],
-    direction: "One tip toward you and gravity points through the slab — the marble slides into the other lane. Hop lanes to get around, then approach the goal column from the far side." },
-  { name: "No Way Through", tag: "the goal lives in the other lane", par: 6,
+    direction: "Tilt the board toward you so that gravity pulls through it and the marble slides into the other lane. Change lanes to get around the blocks, then approach the goal's column from the far side." },
+  { name: "No Way Through", tag: "The goal is in the other lane", par: 6,
     start: [3,4,0], goal: [1,0,1],
     walls: [[1,0,0],[3,0,0],[0,1,0],[2,2,0],[0,3,0],[2,3,0],[3,3,0],[3,0,1],[2,1,1],[0,2,1],[1,3,1],[2,4,1]],
-    direction: "The goal sits in the other lane — without lane-hopping this level cannot be solved at all. Hop in, drop down the front lane, hop back, and approach from behind." },
-  { name: "Lane by Lane", tag: "hop, cross, hop back", par: 7,
+    direction: "The goal is in the other lane, and this level cannot be solved without changing lanes. Cross into that lane, drop down the front lane, cross back, and approach the goal from behind." },
+  { name: "Lane by Lane", tag: "Cross, return, cross again", par: 7,
     start: [4,0,0], goal: [4,4,0],
     walls: [[3,0,0],[4,2,0],[1,3,0],[3,4,0],[1,0,1],[2,1,1],[4,1,1],[2,2,1],[0,3,1],[1,4,1]],
-    direction: "Every leg of this route is a lane-hop: cross in the front lane, climb in the back, cross again, and drop into the goal from the other side." },
-  { name: "Crosscurrent", tag: "eight turns · four hops", par: 8,
+    direction: "Every stage of this route involves changing lanes: cross in the front lane, climb in the back lane, cross again, and enter the goal from the other side." },
+  { name: "Crosscurrent", tag: "Eight turns · four lane changes", par: 8,
     start: [4,1,1], goal: [3,1,1],
     walls: [[0,4,0],[1,2,0],[1,3,0],[2,0,1],[2,3,1],[2,4,1],[3,0,1],[3,3,1],[3,4,1],[4,4,1]],
-    direction: "Hop lanes first, then take the long way round. Half the turns change lanes — the goal only opens from the other side." },
-  { name: "Five Hops", tag: "nine turns, five lane changes", par: 9,
+    direction: "Change lanes first, then take the longer route around. Half of the turns involve a lane change, and the goal can only be approached from the other side." },
+  { name: "Five Hops", tag: "Nine turns, five lane changes", par: 9,
     start: [0,3,0], goal: [1,1,1],
     walls: [[1,0,0],[2,1,0],[3,1,0],[1,4,0],[2,4,0],[4,4,0],[2,1,1],[1,2,1],[0,3,1]],
-    direction: "Five of the nine turns change lanes. Hop first, ride the bottom row in the front lane, and keep alternating — the goal is only reachable on a hop." },
-  { name: "Back and Forth", tag: "nine turns · four hops", par: 9,
+    direction: "Five of the nine turns change lanes. Begin by changing lanes, travel along the bottom row in the front lane, and continue alternating; the goal can only be reached during a lane change." },
+  { name: "Back and Forth", tag: "Nine turns · four lane changes", par: 9,
     start: [0,3,1], goal: [1,1,1],
     walls: [[0,1,1],[0,2,1],[0,4,0],[1,1,0],[1,2,0],[1,3,1],[1,4,0],[2,3,0],[3,0,1],[3,2,1],[3,3,1]],
-    direction: "The marble crosses lanes before it crosses the board. Four hops in nine turns — trust the lanes, not the columns." },
-  { name: "The Deep End", tag: "ten turns · no shortcuts", par: 10,
+    direction: "The marble changes lanes before it crosses the board. Four of the nine turns are lane changes, so plan the route around the lanes rather than the columns." },
+  { name: "The Deep End", tag: "Ten turns · no shortcuts", par: 10,
     start: [0,1,0], goal: [2,0,1],
     walls: [[1,0,0],[3,0,0],[0,3,0],[1,4,0],[3,4,0],[1,0,1],[3,0,1],[2,1,1],[3,1,1],[2,2,1],[0,3,1],[3,3,1]],
-    direction: "The full rhythm: hop, climb, cross, hop back. The last move is a hop straight into the goal — end in front view in the wrong lane and you're one lane away, a whole route from home." },
-  { name: "The Ferry", tag: "ten turns · five hops", par: 10,
+    direction: "The route follows a repeating pattern: change lanes, climb, cross, and change back. The final move is a lane change directly into the goal, so finishing in front view in the wrong lane leaves you one lane short." },
+  { name: "The Ferry", tag: "Ten turns · five lane changes", par: 10,
     start: [0,3,1], goal: [2,0,0],
     walls: [[0,4,0],[1,0,0],[1,1,1],[2,0,1],[2,2,0],[2,2,1],[3,0,0],[3,2,1],[4,2,0],[4,3,1],[4,4,0]],
-    direction: "Five of the ten turns are crossings. Let the lanes do the travelling: repeated hops carry you further than rolling ever will." },
-  { name: "Wrong Lane Home", tag: "eleven turns · five hops", par: 11,
+    direction: "Five of the ten turns are lane changes. Repeated lane changes will carry the marble farther than rolling within a single lane." },
+  { name: "Wrong Lane Home", tag: "Eleven turns · five lane changes", par: 11,
     start: [0,4,0], goal: [3,1,1],
     walls: [[0,3,1],[1,1,1],[1,2,1],[1,4,0],[2,0,1],[2,2,1],[2,4,1],[3,2,1],[4,0,1],[4,1,0],[4,1,1],[4,2,1]],
-    direction: "Five hops, and the goal sits in the lane you keep leaving. Patience: the last hop is the one that lands." },
-  { name: "The Last Lane", tag: "twelve turns · chapter finale", par: 12,
+    direction: "The solution requires five lane changes, and the goal is in the lane you repeatedly leave. The final lane change is the one that reaches it." },
+  { name: "The Last Lane", tag: "Twelve turns · chapter finale", par: 12,
     start: [4,4,1], goal: [1,2,1],
     walls: [[1,0,0],[1,1,1],[1,4,1],[2,0,1],[2,1,0],[3,0,0],[3,0,1],[3,4,1],[4,0,0],[4,1,1],[4,2,0],[4,3,1]],
-    direction: "The chapter finale: twelve turns, four hops, one exact line — and don't trust the lane you're in." }
+    direction: "This chapter finale takes twelve turns, including four lane changes, and follows one exact route. Do not assume that the marble's current lane is the right one." }
 ];
 
 /* Chapter 3 levels (4 x 5 x 5), pars 5-14 staircase. The pars
@@ -676,43 +686,43 @@ var LEVELS_DEEP = [
   { name: "Four Deep", tag: "22 blocks · 4 lanes", par: 5,
     start: [4,2,1], goal: [1,1,3],
     walls: [[0,0,1],[0,0,2],[0,1,2],[0,2,2],[0,2,3],[0,3,3],[1,0,0],[1,0,3],[1,1,0],[1,3,3],[2,0,0],[2,0,2],[2,1,1],[2,4,3],[3,2,0],[3,2,2],[3,3,1],[3,4,1],[3,4,3],[4,1,0],[4,4,0],[4,4,2]],
-    direction: "You start in lane 2, the goal two lanes back in lane 4. The short way is through the front lane, then one long fall through all four." },
-  { name: "Through the Slab", tag: "six turns · all four lanes", par: 6,
+    direction: "You begin in lane 2, with the goal two lanes farther back in lane 4. The shortest route passes through the front lane before one long slide crosses all four lanes." },
+  { name: "Through the Slab", tag: "Six turns · all four lanes", par: 6,
     start: [0,4,0], goal: [3,2,2],
     walls: [[0,1,1],[0,2,1],[0,2,2],[0,2,3],[0,3,0],[0,3,3],[1,1,0],[1,1,2],[1,1,3],[1,3,1],[3,0,0],[3,2,0],[3,3,1],[3,3,2],[4,1,3],[4,2,3],[4,3,0],[4,4,0]],
-    direction: "Six turns through all four lanes. Depth first, then let spins carry you home." },
-  { name: "All Four Lanes", tag: "every lane on the route", par: 7,
+    direction: "This level takes six turns and passes through all four lanes. Move through the depth of the board first, then use spins to reach the goal." },
+  { name: "All Four Lanes", tag: "Every lane is on the route", par: 7,
     start: [2,2,1], goal: [1,1,3],
     walls: [[0,0,2],[0,1,0],[0,1,1],[0,2,3],[1,0,2],[1,1,2],[1,2,1],[2,0,3],[2,1,2],[2,2,3],[2,3,0],[2,3,2],[3,0,1],[3,1,3],[3,3,1],[4,0,0],[4,0,1],[4,1,0],[4,1,2],[4,4,0]],
-    direction: "You start in lane 2 and the goal sits in lane 4, but the route touches all four lanes. Watch the glowing box and the bottom-grid row: they tell you which lane gravity will slide you through next." },
-  { name: "Crossing Over", tag: "eight turns · all four lanes", par: 8,
+    direction: "You begin in lane 2 and the goal is in lane 4, but the route passes through all four lanes. Use the glowing box and the highlighted row of the bottom grid to identify which lane gravity will move the marble through next." },
+  { name: "Crossing Over", tag: "Eight turns · all four lanes", par: 8,
     start: [3,4,2], goal: [2,2,2],
     walls: [[0,0,0],[0,1,3],[0,3,0],[0,4,0],[1,0,2],[1,0,3],[1,2,1],[1,3,0],[1,4,2],[2,1,1],[2,1,2],[2,2,1],[2,3,0],[2,3,1],[2,3,2],[2,3,3],[2,4,1],[2,4,2],[3,0,2],[3,0,3],[3,1,3],[3,3,1],[4,2,2],[4,4,1]],
-    direction: "Every lane is on this route, and far ghosts fade so the next lane reads loud." },
-  { name: "The Deep End II", tag: "nine turns · all four lanes", par: 9,
+    direction: "The route passes through every lane. Distant ghost blocks are faded so that blocks in the next lane are easier to identify." },
+  { name: "The Deep End II", tag: "Nine turns · all four lanes", par: 9,
     start: [2,1,3], goal: [3,3,1],
     walls: [[0,2,0],[0,2,2],[0,4,2],[1,1,3],[1,2,0],[1,2,3],[1,3,0],[1,3,1],[2,0,3],[2,2,0],[2,2,3],[2,3,1],[2,3,2],[2,3,3],[2,4,1],[3,0,1],[3,1,1],[4,1,1],[4,1,2],[4,3,0]],
-    direction: "Nine turns from lane 4 to a goal in lane 2, visiting every lane on the way. Far ghosts fade on purpose — read the adjacent lane loud, and use the Block aids drop lines to check a block's lane." },
-  { name: "The Long Crossing", tag: "ten turns · five depth slides", par: 10,
+    direction: "This nine-turn route begins in lane 4, ends at a goal in lane 2, and passes through every lane. Distant ghost blocks are deliberately faded; focus on the adjacent lane and use the Block aids lines to confirm each block's lane." },
+  { name: "The Long Crossing", tag: "Ten turns · five depth slides", par: 10,
     start: [3,0,2], goal: [1,0,2],
     walls: [[0,2,2],[0,3,0],[0,4,0],[0,4,1],[1,0,1],[1,2,2],[1,4,3],[2,0,2],[2,1,3],[3,0,1],[3,0,3],[3,1,2],[3,1,3],[3,2,3],[3,3,2],[3,3,3],[3,4,2],[3,4,3],[4,0,1],[4,1,1],[4,1,2],[4,2,2]],
-    direction: "Five of the ten turns slide through depth. Let spins drop you lane to lane." },
-  { name: "Deep Water", tag: "eleven turns · five depth slides", par: 11,
+    direction: "Five of the ten turns slide through the depth of the board. Use spins to move the marble from lane to lane." },
+  { name: "Deep Water", tag: "Eleven turns · five depth slides", par: 11,
     start: [2,4,0], goal: [3,1,2],
     walls: [[0,0,0],[0,2,3],[0,3,3],[0,4,0],[1,0,2],[1,1,0],[1,1,1],[1,1,2],[1,2,0],[1,4,0],[2,1,0],[2,2,1],[2,3,0],[2,4,2],[3,0,0],[3,1,0],[3,1,3],[3,2,0],[3,2,1],[3,3,0],[3,3,1],[3,3,2],[3,4,0],[4,3,1]],
-    direction: "In and out of the deep lanes. Eleven turns, five depth slides, one line." },
-  { name: "Undertow", tag: "twelve turns · five depth slides", par: 12,
+    direction: "This route moves repeatedly into and out of the deeper lanes. It takes eleven turns, including five slides through the board's depth, and follows a single exact route." },
+  { name: "Undertow", tag: "Twelve turns · five depth slides", par: 12,
     start: [4,2,0], goal: [2,3,3],
     walls: [[0,1,1],[0,3,2],[0,4,1],[1,0,0],[1,0,2],[1,1,2],[1,2,3],[1,3,1],[1,3,3],[2,0,2],[2,0,3],[2,1,0],[2,1,3],[2,2,3],[2,3,2],[3,3,1],[3,3,2],[4,1,0],[4,2,1],[4,2,2],[4,3,3],[4,4,2]],
-    direction: "Open with spins and the undertow takes you: five depth slides across all four lanes." },
-  { name: "The Abyss", tag: "thirteen turns · five depth slides", par: 13,
+    direction: "Begin with spins, which set up five slides through the depth of the board across all four lanes. The level takes twelve turns in total." },
+  { name: "The Abyss", tag: "Thirteen turns · five depth slides", par: 13,
     start: [4,1,2], goal: [2,2,1],
     walls: [[0,1,1],[0,3,0],[0,4,1],[1,1,1],[1,2,1],[1,3,2],[1,4,1],[2,0,3],[2,1,2],[2,1,3],[2,2,0],[2,3,1],[2,4,0],[2,4,3],[3,1,1],[3,1,2],[3,3,2],[3,4,1],[4,0,0],[4,1,0],[4,2,3],[4,3,2]],
-    direction: "Straight through the slab, again and again. Thirteen turns at the bottom of the board." },
-  { name: "Bottom of the Slab", tag: "fourteen turns · finale", par: 14,
+    direction: "The route passes straight through the board repeatedly. It takes thirteen turns, including five slides through the board's depth." },
+  { name: "Bottom of the Slab", tag: "Fourteen turns · finale", par: 14,
     start: [4,2,2], goal: [2,1,2],
     walls: [[0,0,1],[0,1,2],[0,1,3],[0,3,1],[0,3,3],[1,0,1],[1,0,3],[1,2,1],[1,3,0],[1,4,3],[2,1,3],[2,3,2],[2,4,1],[2,4,3],[3,0,2],[3,2,0],[3,2,2],[3,4,2],[4,0,1],[4,3,3],[4,4,1]],
-    direction: "The finale: fourteen turns, five depth slides, all four lanes, one exact line. Everything the slab taught you, at once." }
+    direction: "The final level takes fourteen turns, including five slides through the board's depth, passes through all four lanes, and follows one exact route. It combines everything the previous chapters have taught." }
 ];
 
 /* Chapter registry: a chapter is dimensions + levels + its place
@@ -753,8 +763,8 @@ var MOVES = {
    rightward swipe / ▶ button does, tip_up is a downward pull, etc. */
 var MOVE_LABEL = {
   spin_cw: "Spin ⟳", spin_ccw: "Spin ⟲",
-  tip_left: "Tip ▶", tip_right: "Tip ◀",
-  tip_up: "Tip ▼", tip_down: "Tip ▲"
+  tip_left: "Tilt ▶", tip_right: "Tilt ◀",
+  tip_up: "Tilt ▼", tip_down: "Tilt ▲"
 };
 
 var levelIndex = 0;
@@ -2141,8 +2151,8 @@ function renderHUD() {
   lvName.className = "lv-name";
   lvName.textContent = " · " + LEVEL.name;
   levelTitle.appendChild(lvName);
-  challengeLine.innerHTML = "Ch. " + CHAPTER.num + " · Depth " +
-    CHAPTER.depth + " · beat in <b>" + LEVEL.par + " turns</b>";
+  challengeLine.innerHTML = "Chapter " + CHAPTER.num + " · Depth " +
+    CHAPTER.depth + " · complete in <b>" + LEVEL.par + " turns</b>";
   movesNum.textContent = moveCount;
   /* Plain words only: Front view / Side view, plus which lane the
      marble is in. No dimensions, no "slab", no slice jargon. */
@@ -2407,17 +2417,20 @@ function finishWin() {
               moves: moveCount, par: LEVEL.par, star: star };
   winStar.textContent = star ? "★" : "✓";
   winTitle.textContent = star
-    ? (moveCount < LEVEL.par ? "Beat the challenge!" : "Challenge met!")
-    : "Solved!";
-  winText.innerHTML = "Level " + globalLevelNumber() + " · " + LEVEL.name +
-    " in <b>" + moveCount + " moves</b>" +
-    (star ? " — challenge was " + LEVEL.par + "."
-          : ". Challenge: beat in <b>" + LEVEL.par + " turns</b>.") +
+    ? (moveCount < LEVEL.par ? "You beat the challenge!" : "Challenge completed!")
+    : "Level completed!";
+  winText.innerHTML = "You completed Level " + globalLevelNumber() +
+    " · " + LEVEL.name + " in <b>" + moveCount +
+    (moveCount === 1 ? " move</b>" : " moves</b>") +
+    (star ? " and earned a star."
+          : ". Complete it in <b>" + LEVEL.par + " turns</b> to earn a star.") +
     (nextChapter
-      ? "<br>Chapter " + CHAPTER.num + " complete! Next: <b>Chapter " +
-        nextChapter.num + " · Depth " + nextChapter.depth + "</b> — the slab gets thicker."
+      ? "<br>You have completed Chapter " + CHAPTER.num +
+        ". Next is <b>Chapter " + nextChapter.num + " · Depth " +
+        nextChapter.depth + "</b>, where the board is thicker."
       : lastInChapter
-      ? "<br>That was the bottom of the slab — <b>all " + TOTAL_LEVELS + " levels</b>. Chase the ★ on every challenge."
+      ? "<br>You have completed <b>all " + TOTAL_LEVELS +
+        " levels</b>. Replay any level to earn the star on every challenge."
       : "");
   nextBtn.textContent = nextChapter
     ? "Chapter " + nextChapter.num + " ▶"
@@ -2477,12 +2490,12 @@ function renderLevelList() {
       var num = chapter.offset + i + 1;
       btn.innerHTML = "<span class='n'>" + num + "</span>" +
         "<span class='meta'><span class='name'>" + lv.name + "</span>" +
-        "<span class='sub'>" + lv.tag + " · beat in " + lv.par + "</span></span>" +
+        "<span class='sub'>" + lv.tag + " · challenge: " + lv.par + " turns</span></span>" +
         (rec ? "<span class='best'>" + (rec.star ? "★ " : "✓ ") + rec.moves + "</span>" : "");
       btn.setAttribute("aria-label", "Play level " + num + ", " + lv.name +
         ", chapter " + chapter.num + ", " + chapter.depth +
         (chapter.depth === 1 ? " lane" : " lanes") +
-        ", beat in " + lv.par + " turns to earn a star" +
+        ", complete it in " + lv.par + " turns to earn a star" +
         (rec ? ", solved in " + rec.moves : ""));
       btn.addEventListener("click", function () {
         uiClick(); closeDrawer();
@@ -2514,7 +2527,7 @@ function revealHint(all) {
   if (busy || won) return;
   if (!hintSolution) hintSolution = solveFrom(marbleCell, basis);
   if (!hintSolution || !hintSolution.length) {
-    hintSteps.textContent = "You're already there!";
+    hintSteps.textContent = "The marble has already reached the goal.";
     return;
   }
   hintRevealed = all ? hintSolution.length
@@ -2523,8 +2536,10 @@ function revealHint(all) {
     return MOVE_LABEL[m];
   });
   hintSteps.textContent = (hintRevealed >= hintSolution.length
-      ? "Full line from here (" + hintSolution.length + "): "
-      : "Steps 1–" + hintRevealed + " of " + hintSolution.length + ": ") +
+      ? "Complete solution from the current position (" +
+        hintSolution.length +
+        (hintSolution.length === 1 ? " move): " : " moves): ")
+      : "Moves 1–" + hintRevealed + " of " + hintSolution.length + ": ") +
     shown.join("  →  ") +
     (hintRevealed < hintSolution.length ? "  →  …" : "");
   if (hintRevealed >= hintSolution.length) {
@@ -2577,10 +2592,10 @@ function shareScore() {
 function copyScore(text) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(function () {
-      showToast("Score copied — paste it anywhere");
-    }, function () { showToast("Couldn't copy the score"); });
+      showToast("Score copied. You can now paste it anywhere.");
+    }, function () { showToast("The score could not be copied."); });
   } else {
-    showToast("Sharing isn't available here");
+    showToast("Sharing is not available here.");
   }
 }
 document.getElementById("shareBtn").addEventListener("click", function () {
@@ -2613,8 +2628,8 @@ function setMainAids(on) {
   var btn = document.getElementById("depthToggle");
   btn.setAttribute("aria-pressed", String(settings.mainAids));
   btn.setAttribute("aria-label", settings.mainAids
-    ? "Lane aids on. Glowing box, bottom grid, and marble and goal marks shown. Tap to hide them."
-    : "Lane aids off. Tap to show the glowing box, bottom grid, and marble and goal marks.");
+    ? "Lane aids are on. The glowing lane box, bottom grid, and marble and goal markers are visible. Tap to hide them."
+    : "Lane aids are off. Tap to show the glowing lane box, bottom grid, and marble and goal markers.");
   document.getElementById("setMainAids")
     .setAttribute("aria-checked", String(settings.mainAids));
 }
@@ -2633,8 +2648,8 @@ function setObjectAids(on) {
   var btn = document.getElementById("blockToggle");
   btn.setAttribute("aria-pressed", String(settings.objectAids));
   btn.setAttribute("aria-label", settings.objectAids
-    ? "Block aids on. A line under each block shows its lane. Tap to hide the lines. Same as Block aids in Settings."
-    : "Block aids off. Tap to draw a line under each block. The line shows its lane. Same as Block aids in Settings.");
+    ? "Block aids are on. A line beneath each block indicates its lane. Tap to hide the lines. This is the same control as Block aids in Settings."
+    : "Block aids are off. Tap to draw a line beneath each block indicating its lane. This is the same control as Block aids in Settings.");
   document.getElementById("setObjectAids")
     .setAttribute("aria-checked", String(settings.objectAids));
 }
@@ -2644,8 +2659,8 @@ function setColorDepth(on) {
   var btn = document.getElementById("colorToggle");
   btn.setAttribute("aria-pressed", String(settings.colorDepth));
   btn.setAttribute("aria-label", settings.colorDepth
-    ? "Color depth on. Each lane has its own color, front to back. Tap to turn it off. Same as Color depth in Settings."
-    : "Color depth off. Tap to color each lane, front to back. Same as Color depth in Settings.");
+    ? "Color depth is on. Each lane is colored according to its front-to-back position. Tap to turn it off. This is the same control as Color depth in Settings."
+    : "Color depth is off. Tap to color each lane according to its front-to-back position. This is the same control as Color depth in Settings.");
   document.getElementById("setColorDepth")
     .setAttribute("aria-checked", String(settings.colorDepth));
 }
@@ -2659,7 +2674,7 @@ function showToast(msg) {
 }
 document.getElementById("depthToggle").addEventListener("click", function () {
   setMainAids(!settings.mainAids);
-  showToast("Lane aids " + (settings.mainAids ? "on" : "off"));
+  showToast("Lane aids switched " + (settings.mainAids ? "on." : "off."));
   uiClick();
 });
 document.getElementById("setMainAids").addEventListener("click", function () {
@@ -2669,7 +2684,7 @@ document.getElementById("setMainAids").addEventListener("click", function () {
 document.getElementById("blockToggle").addEventListener("click", function () {
   objectAidsChosen = true; /* manual choice: auto-default never overrides */
   setObjectAids(!settings.objectAids);
-  showToast("Block aids " + (settings.objectAids ? "on" : "off"));
+  showToast("Block aids switched " + (settings.objectAids ? "on." : "off."));
   uiClick();
 });
 document.getElementById("setObjectAids").addEventListener("click", function () {
@@ -2679,7 +2694,7 @@ document.getElementById("setObjectAids").addEventListener("click", function () {
 });
 document.getElementById("colorToggle").addEventListener("click", function () {
   setColorDepth(!settings.colorDepth);
-  showToast("Color depth " + (settings.colorDepth ? "on" : "off"));
+  showToast("Color depth switched " + (settings.colorDepth ? "on." : "off."));
   uiClick();
 });
 document.getElementById("setColorDepth").addEventListener("click", function () {
@@ -2818,71 +2833,84 @@ var tutorialPracticeMoved = false, tutorialAwaiting = false;
 var tutorialDoneSteps = {}, tutorialReturn = null, tutorialToken = 0;
 var CHAPTER_TUTORIALS = {
   classic: [
-    { glyph: "◎", title: "The goal", board: ["marble", "goal"],
-      text: "Roll the <b>orange marble</b> into the <b>green goal</b>. " +
-        "Gravity pulls <b>down</b>. The marble slides until a wall stops it. " +
-        "Touch the goal to win." },
+    { glyph: "◎", title: "The objective", board: ["marble", "goal"],
+      text: "Guide the <b>orange marble</b> into the <b>green goal</b>. " +
+        "Gravity pulls downward, and the marble slides until a block or " +
+        "the edge of the board stops it. The level is complete as soon " +
+        "as the marble touches the goal; it does not need to stop there." },
     { glyph: "⟳", title: "Spin", dom: ["spinCcw", "spinCw"],
       prompt: { moves: ["spin_cw", "spin_ccw"],
-                text: "👆 Your turn: tap SPIN" },
-      text: "<b>Spin</b> turns the board. Gravity pulls <b>sideways</b>. " +
-        "This is practice. It will not count." },
-    { glyph: "▶", title: "Tip & flip",
+                text: "Your move: tap either SPIN button." },
+      text: "<b>Spin</b> rotates the board, so gravity pulls sideways " +
+        "instead of downward. This is a practice move and will not " +
+        "count toward your total." },
+    { glyph: "▶", title: "Tilt and flip",
       dom: ["tipLeft", "tipUp", "tipDown", "tipRight"],
       prompt: { moves: ["tip_left", "tip_right", "tip_up", "tip_down"],
-                text: "👆 Your turn: swipe the board, or tap TIP" },
-      text: "<b>Swipe</b> the board, or tap <b>TIP</b>. The board turns " +
-        "<b>sideways</b>. Swipe the same way <b>twice</b> to flip gravity. " +
-        "Now the marble can go up." },
-    { glyph: "★", title: "When you win", dom: ["challengeLine", "movesPill"],
-      text: "The <b>win screen</b> shows your moves. Beat the " +
-        "<b>challenge</b> number to earn a <b>★</b>. " +
-        "<b>Undo</b>, <b>Hint</b> and <b>Reset</b> are free." }
+                text: "Your move: swipe the board, or tap a TILT button." },
+      text: "Swipe the board, or tap a <b>TILT</b> button, to turn the " +
+        "board onto its side. Tilting twice in the same direction " +
+        "reverses gravity, which allows the marble to move upward." },
+    { glyph: "★", title: "The challenge", dom: ["challengeLine", "movesPill"],
+      text: "Complete the level within the <b>challenge</b> number of " +
+        "turns to earn a <b>★</b>. <b>Undo</b>, <b>Hint</b>, and " +
+        "<b>Reset</b> are always available and do not count as moves." }
   ],
   thick: [
     { glyph: "▦", title: "Two lanes", dom: ["orientChip"], board: ["volume"],
-      text: "A <b>lane</b> is one layer of the board. This board has " +
-        "<b>2 lanes</b>: front and back. The <b>glowing box</b> shows your " +
-        "lane. The label names it too." },
-    { glyph: "◧", title: "Solid and ghost",
+      text: "A <b>lane</b> is a single layer of the board, running from " +
+        "front to back. This board has <b>two lanes</b>. The " +
+        "<b>glowing box</b> marks the lane containing the marble, and " +
+        "the label above the board identifies it as the front or back lane." },
+    { glyph: "◧", title: "Solid and ghost blocks",
       board: ["solid", "ghost", "goal"],
-      text: "<b>Solid blocks</b> are in your lane. They stop you. " +
-        "<b>Ghost blocks</b> are in the other lane. They look dashed. " +
-        "You roll through them. A <b>solid ring</b> means the goal is in " +
-        "your lane. A <b>dashed ring</b> means it is not." },
+      text: "<b>Solid blocks</b> occupy the marble's lane and will stop " +
+        "it. <b>Ghost blocks</b>, shown with dashed outlines, occupy " +
+        "the other lane, so the marble passes through them. A " +
+        "<b>solid ring</b> around the goal indicates that it is in the " +
+        "marble's lane; a <b>dashed ring</b> indicates that it is in " +
+        "the other lane." },
     { glyph: "⇄", title: "Change lanes", dom: ["tipDown"],
       prompt: { moves: ["tip_up"],
-                text: "👆 Your turn: swipe down, or tap TIP ▼" },
-      text: "Swipe <b>down</b>, or tap <b>TIP ▼</b>. Gravity pulls " +
-        "<b>through</b> the board. The marble moves to the other lane. " +
-        "This is practice. It will not count." },
+                text: "Your move: swipe downward, or tap TILT ▼." },
+      text: "Swipe <b>downward</b>, or tap <b>TILT ▼</b>, to direct " +
+        "gravity through the board. The marble will slide into the " +
+        "other lane. This is a practice move and will not count " +
+        "toward your total." },
     { glyph: "◉", title: "Lane aids",
       dom: ["depthToggle"], board: ["bottom", "volume"],
-      tryText: "👆 Try it: tap the eye button",
-      text: "The bottom of the board has a <b>grid</b>. Each row is one " +
-        "lane. <b>Orange</b> marks the marble. <b>Green</b> marks the goal. " +
-        "Tap the <b>eye</b> to hide or show these aids." }
+      tryText: "Tap the eye button to try it.",
+      text: "The <b>grid</b> along the bottom of the board represents " +
+        "the lanes, with one row per lane. The <b>orange</b> marker " +
+        "shows the marble's lane, and the <b>green</b> marker shows " +
+        "the goal's lane. Tap the <b>eye</b> button to show or hide " +
+        "these aids." }
   ],
   deep: [
     { glyph: "▤", title: "Four lanes", dom: ["orientChip"], board: ["volume"],
-      text: "This board has <b>4 lanes</b>. The label shows your lane " +
-        "number. One tip can cross <b>2 or 3 lanes</b>. " +
-        "Check your lane first." },
-    { glyph: "◧", title: "Ghosts fade",
+      text: "This board has <b>four lanes</b>, and the label above it " +
+        "shows which lane contains the marble. A single tilt can carry " +
+        "the marble across two or three lanes, so check its current " +
+        "lane before you move." },
+    { glyph: "◧", title: "Reading ghost blocks",
       board: ["solid", "ghost"],
-      text: "<b>Solid blocks</b> are in your lane. <b>Ghost blocks</b> are " +
-        "in other lanes. Near ghosts look <b>bright</b>. " +
-        "Far ghosts look <b>faint</b>." },
+      text: "<b>Solid blocks</b> occupy the marble's lane, while " +
+        "<b>ghost blocks</b> occupy other lanes. Ghost blocks appear " +
+        "brighter when they are near the marble's lane and fainter " +
+        "when they are farther away, which helps you judge their distance." },
     { glyph: "◐", title: "Color depth", dom: ["colorToggle"],
-      tryText: "👆 Try it: tap Color depth",
-      text: "Tap <b>Color depth</b> to color each lane. Front is " +
-        "<b>light blue</b>. Then violet, pink and orange. " +
-        "Colors move when the board turns." },
+      tryText: "Tap the Color depth button to try it.",
+      text: "<b>Color depth</b> assigns a distinct color to each lane, " +
+        "ordered from front to back: light blue, violet, pink, and " +
+        "amber. Because the colors follow the current front-to-back " +
+        "order, they change position when the board turns." },
     { glyph: "⌖", title: "Block aids", dom: ["blockToggle"],
-      tryText: "👆 Try it: tap Block aids",
-      text: "<b>Block aids</b> draw a line under each block. The line " +
-        "shows which lane the block is in. They are <b>already on</b>. " +
-        "Tap to turn them off or on." }
+      tryText: "Tap the Block aids button to try it.",
+      text: "<b>Block aids</b> draw a line beneath each block in the " +
+        "marble's lane and the adjacent lane, indicating which lane " +
+        "it occupies; more distant blocks receive a faint marker. " +
+        "They are already switched on, and you can tap the button to " +
+        "switch them off or back on." }
   ]
 };
 function currentTutorialStep() {
@@ -2936,7 +2964,7 @@ function renderTutorial() {
   document.getElementById("tutBack").disabled = tutorialStep === 0;
   var next = document.getElementById("tutNext");
   next.disabled = promptPending;
-  next.textContent = promptPending ? "Try it 👆"
+  next.textContent = promptPending ? "Your move"
     : tutorialStep === steps.length - 1 ? "Play ▶" : "Next ▶";
 }
 function showTutorial(id) {
