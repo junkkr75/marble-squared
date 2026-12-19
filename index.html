@@ -84,9 +84,9 @@
      of the stage (eye = Lane aids, dashed block = Block aids,
      layers = Color depth), so they never cover the board the way
      labelled pills did. Labels live in Settings, the buttons'
-     title/aria-label, and the tutorials; ON is simply the
-     button highlighted (bright fill, gold border), OFF is a
-     slash + dimming. */
+     title/aria-label, and the tutorials; ON is the bright
+     enabled state, OFF is a slash + dimming — no orange
+     highlight needed on top of that. */
   #aidToggles {
     position: absolute; left: 12px; top: 8px; z-index: 4;
     display: flex; flex-direction: row; align-items: center; gap: 8px;
@@ -99,9 +99,8 @@
   .aid-toggle svg { width: 22px; height: 22px; flex: 0 0 auto; display: block; }
   .aid-toggle[aria-pressed="true"] {
     background: linear-gradient(180deg, #4a63d8, #2f44a8);
-    border-color: #f5b921; color: #ffffff;
-    box-shadow: 0 4px 0 #05081a, inset 0 1px 0 rgba(255,255,255,.35),
-      0 0 0 2px rgba(245,185,33,.35);
+    color: #ffffff;
+    box-shadow: 0 4px 0 #05081a, inset 0 1px 0 rgba(255,255,255,.35);
   }
   .aid-toggle[aria-pressed="false"] { opacity: .72; filter: grayscale(.5); }
   .aid-toggle[aria-pressed="false"] .aid-slash { display: block; }
