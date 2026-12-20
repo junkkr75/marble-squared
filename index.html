@@ -2538,6 +2538,168 @@ var hintScroll = document.getElementById("hintScroll");
 var hintRevealed = 0, hintDone = 0, hintSolution = null;
 var lastWin = null; /* solved-level snapshot for the Share button */
 
+/* ---------------- Analytics (PostHog, anonymous) ----------------
+   Spec: workspace/marble-squared/specs/analytics.md. Answers how
+   many play/solve and where players get stuck. No accounts, no
+   personal data: no autocapture, no session replay, no person
+   profiles, no cookies or stored id (memory persistence, a fresh
+   anonymous id per page load), GeoIP disabled, URL/referrer
+   stripped, and Do Not Track means the script is never loaded.
+   track() is fire-and-forget: if PostHog is blocked or offline the
+   queue is dropped and the game plays identically. */
+var POSTHOG_KEY = "phc_pFicxSnMBr9xwUPfrfDdCyLKGEyEB3P4QzMi6kTiKp7J";
+var POSTHOG_HOST = "https://us.i.posthog.com";
+var phQueue = [], phReady = false;
+var phDisabled = navigator.doNotTrack === "1" ||
+  window.doNotTrack === "1" || navigator.msDoNotTrack === "1";
+function track(event, props) {
+  if (phDisabled) return;
+  try {
+    var p = { game: "marble-squared",
+      surface: window.location.hostname === "marble-squared.vercel.app"
+        ? "web" : "in_app_or_other",
+      $process_person_profile: false, $geoip_disable: true };
+    for (var k in props) p[k] = props[k];
+    if (phReady && window.posthog) window.posthog.capture(event, p);
+    else if (phQueue.length < 50) phQueue.push([event, p]);
+  } catch (err) { /* analytics must never break the game */ }
+}
+if (!phDisabled) {
+  try {
+    var phScript = document.createElement("script");
+    phScript.async = true;
+    phScript.src = "https://us-assets.i.posthog.com/static/array.js";
+    phScript.onload = function () {
+      try {
+        window.posthog.init(POSTHOG_KEY, {
+          api_host: POSTHOG_HOST,
+          ui_host: "https://us.posthog.com",
+          autocapture: false,
+          capture_pageview: false,
+          capture_pageleave: false,
+          disable_session_recording: true,
+          disable_surveys: true,
+          person_profiles: "never",
+          persistence: "memory",
+          respect_dnt: true,
+          request_batching: false,
+          sanitize_properties: function (props) {
+            delete props.$current_url;
+            delete props.$referrer;
+            delete props.$referring_domain;
+            delete props.$host;
+            delete props.$pathname;
+            return props;
+          },
+          loaded: function () {
+            phReady = true;
+            phQueue.forEach(function (q) {
+              window.posthog.capture(q[0], q[1]);
+            });
+            phQueue = [];
+          }
+        });
+      } catch (err) { phDisabled = true; phQueue = []; }
+    };
+    phScript.onerror = function () { phDisabled = true; phQueue = []; };
+    document.head.appendChild(phScript);
+  } catch (err) { phDisabled = true; }
+}
+/* One attempt = one entry into a board. Resetting the same board
+   counts as a reset inside the attempt (level_win reports it);
+   leaving for another board, or hiding the page, is an abandon. */
+var attempt = null; /* {key, props, startedAt, hints, resets, undos,
+                       finished, abandonReported} */
+var analyticsSuppressLoad = false; /* tutorial replay detour */
+var tutorialHoldSince = 0;
+var tutorialTrackedSteps = {};
+function levelProps() {
+  if (mode === "daily" && dailyCtx) {
+    var archive = dailyCtx.date !== todayStr();
+    return { mode: archive ? "archive" : "daily",
+      tier: dailyCtx.tier, date: dailyCtx.date, is_archive: archive,
+      difficulty: LEVEL.difficulty, par: LEVEL.par,
+      depth: DAILY_TIERS[dailyCtx.tier].depth };
+  }
+  return { mode: "campaign", level: globalLevelNumber(),
+    chapter: chapterId, chapter_num: CHAPTER.num,
+    par: LEVEL.par, depth: CHAPTER.depth };
+}
+function attemptKey() {
+  return mode === "daily" && dailyCtx
+    ? "daily:" + dailyCtx.tier + ":" + dailyCtx.date
+    : "campaign:" + chapterId + ":" + levelIndex;
+}
+function attemptSeconds() {
+  return attempt ? Math.max(0, Math.round((Date.now() - attempt.startedAt) / 1000)) : 0;
+}
+function fireAbandon() {
+  if (!attempt || attempt.finished || attempt.abandonReported) return;
+  attempt.abandonReported = true;
+  var p = { moves: moveCount, hints_used: attempt.hints,
+    resets: attempt.resets, undos: attempt.undos,
+    seconds: attemptSeconds() };
+  for (var k in attempt.props) p[k] = attempt.props[k];
+  track("level_abandon", p);
+}
+/* Called at the top of loadLevel/loadDaily, before state changes,
+   with the incoming board's key. */
+function noteLevelLoad(nextKey) {
+  if (analyticsSuppressLoad || !attempt) return;
+  if (!attempt.finished && attempt.key === nextKey) {
+    attempt.resets++; /* same board again = reset, same attempt */
+    return;
+  }
+  fireAbandon();
+  attempt = null;
+}
+/* Called at the end of loadLevel/loadDaily. Deferred until after
+   maybeShowChapterTutorial() so a first-entry tutorial does not
+   count as a level start; closeTutorial starts the attempt. */
+function beginAttempt(resumed) {
+  if (analyticsSuppressLoad) { analyticsSuppressLoad = false; return; }
+  if (tutorialOpen) return;
+  if (attempt && !attempt.finished && attempt.key === attemptKey()) return;
+  attempt = { key: attemptKey(), props: levelProps(),
+    startedAt: Date.now(), hints: 0, resets: 0, undos: 0,
+    finished: false, abandonReported: false };
+  var p = { resumed: !!resumed, moves_at_start: moveCount };
+  for (var k in attempt.props) p[k] = attempt.props[k];
+  track("level_start", p);
+}
+function trackWin(star) {
+  if (attempt && attempt.finished) return;
+  var p = { moves: moveCount, par: LEVEL.par, star: !!star,
+    stars: star ? 1 : 0, hints_used: attempt ? attempt.hints : 0,
+    resets: attempt ? attempt.resets : 0,
+    undos: attempt ? attempt.undos : 0, seconds: attemptSeconds() };
+  var base = attempt ? attempt.props : levelProps();
+  for (var k in base) if (!(k in p)) p[k] = base[k];
+  if (attempt) attempt.finished = true;
+  track("level_win", p);
+}
+function trackHint(stage) {
+  if (tutorialOpen) return; /* the tutorial step covers it */
+  if (attempt) attempt.hints++;
+  var p = { hint_stage: stage };
+  var base = attempt ? attempt.props : levelProps();
+  for (var k in base) p[k] = base[k];
+  track("hint_used", p);
+}
+function trackTutorialStep(status) {
+  if (tutorialTrackedSteps[tutorialStep]) return;
+  tutorialTrackedSteps[tutorialStep] = true;
+  var steps = CHAPTER_TUTORIALS[tutorialChapter];
+  track("tutorial_step", { chapter: tutorialChapter,
+    chapter_num: CHAPTERS[tutorialChapter].num,
+    step: tutorialStep + 1, step_total: steps.length,
+    step_title: steps[tutorialStep].title, status: status });
+}
+document.addEventListener("visibilitychange", function () {
+  if (document.visibilityState === "hidden") fireAbandon();
+});
+window.addEventListener("pagehide", fireAbandon);
+
 function isFaceOn(b) { return Math.abs(b[2][2]) === 1; }
 function renderHUD() {
   levelTitle.innerHTML = "";
@@ -2635,6 +2797,7 @@ function recoverStuckLock() {
   startSlide(); /* settles marble, releases lock, flushes queue */
 }
 function loadLevel(idx, restored) {
+  noteLevelLoad("campaign:" + chapterId + ":" + idx);
   /* Loading a campaign level always leaves daily mode (drawer,
      Next, tutorial replay, Back to campaign all funnel here). */
   mode = "campaign"; dailyCtx = null;
@@ -2664,6 +2827,7 @@ function loadLevel(idx, restored) {
     renderHUD(); renderLevelList();
     saveResume(snapshot());
     maybeShowChapterTutorial();
+    beginAttempt(true);
     return;
   }
   renderHUD(); renderLevelList();
@@ -2676,6 +2840,7 @@ function loadLevel(idx, restored) {
     startSlide();
   }, reducedMotion ? 30 : 260);
   maybeShowChapterTutorial();
+  beginAttempt(false);
 }
 function doMove(name) {
   if (won) return;
@@ -2821,6 +2986,7 @@ function finishWin() {
   winSound(); vibrate([30, 60, 30, 60, 90]);
   spawnConfetti();
   var star = moveCount <= LEVEL.par;
+  trackWin(star);
   if (mode === "daily" && dailyCtx) return finishDailyWin(star);
   var prev = best[chapterId][levelIndex];
   if (!prev || moveCount < prev.moves) {
@@ -2874,6 +3040,7 @@ function undo() {
   if (tutorialOpen && !tutorialActionMatches("undoBtn")) return;
   if (!undoStack.length) return;
   resetGen++;
+  if (!tutorialOpen && attempt) attempt.undos++;
   var s = undoStack.pop();
   basis = s.basis; marbleCell = s.cell.slice(); marblePos = s.cell.slice();
   moveCount = s.moves;
@@ -2973,6 +3140,7 @@ function showHint() {
   btn.textContent = "✕ Hide hint";
   btn.setAttribute("aria-expanded", "true");
   fadeSwipeHint();
+  trackHint("direction");
   /* Tutorial Hint step: swap the card for the real hint panel.
      Hiding the panel (hideHint) brings the card back. */
   if (tutorialOpen) {
@@ -3080,6 +3248,7 @@ function revealHint(all) {
   /* Next step focuses the row just added; Reveal all focuses the
      next move to play. */
   renderHintSteps(all ? hintDone : hintRevealed - 1);
+  trackHint(all ? "all" : "step");
 }
 /* A move was just played with the panel open: follow the line or
    reset to the concept stage. Concept-only (no line yet) is
@@ -3143,6 +3312,10 @@ bind("winAltBtn", function () { returnToCampaign(); });
    duplicate it. */
 function shareScore() {
   if (!lastWin) return;
+  track("share_clicked", lastWin.daily
+    ? { mode: lastWin.archive ? "archive" : "daily",
+        tier: lastWin.tier, date: lastWin.date }
+    : { mode: "campaign", level: lastWin.level });
   var text;
   if (lastWin.daily) {
     /* Today's score links to ?daily=1; an archive score links to
@@ -3582,7 +3755,7 @@ function renderTutorial() {
 function showTutorial(id) {
   tutorialChapter = CHAPTER_TUTORIALS[id] ? id : chapterId;
   tutorialOpen = true; tutorialStep = 0;
-  tutorialDoneSteps = {};
+  tutorialDoneSteps = {}; tutorialTrackedSteps = {};
   tutorialPracticeMoved = false; tutorialAwaiting = false;
   tutorialHintOpen = false; tutorialActionRestore = null;
   /* Practice toggles never stick: aid settings return to these
@@ -3606,6 +3779,7 @@ function maybeShowChapterTutorial() {
   }
 }
 function advanceTutorial() {
+  trackTutorialStep("completed");
   var steps = CHAPTER_TUTORIALS[tutorialChapter];
   if (tutorialStep < steps.length - 1) { tutorialStep++; renderTutorial(); }
   else closeTutorial();
@@ -3724,6 +3898,14 @@ function closeTutorial() {
   persist();
   var ret = tutorialReturn; tutorialReturn = null;
   var practice = tutorialPracticeMoved; tutorialPracticeMoved = false;
+  if (tutorialHoldSince && attempt) {
+    attempt.startedAt += Date.now() - tutorialHoldSince;
+  }
+  tutorialHoldSince = 0;
+  if (ret && attempt && !attempt.finished &&
+      attempt.key === "campaign:" + ret.chapter + ":" + ret.level) {
+    analyticsSuppressLoad = true; /* same attempt resumes */
+  }
   if (ret) {
     /* Replay: put the player back where they were. */
     if (ret.chapter !== chapterId) {
@@ -3734,6 +3916,8 @@ function closeTutorial() {
     loadLevel(ret.level, ret.state);
   } else if (practice) {
     loadLevel(levelIndex); /* practice moves never count */
+  } else {
+    beginAttempt(false); /* read-only tutorial: the attempt starts now */
   }
 }
 /* Navigating to another level (drawer, Next) closes an open
@@ -3741,6 +3925,8 @@ function closeTutorial() {
    next entry to that chapter's first level. */
 function hideTutorialForLoad() {
   if (!tutorialOpen) return;
+  trackTutorialStep("skipped");
+  tutorialHoldSince = 0;
   tutorialToken++;
   tutorialOpen = false; tutorialAwaiting = false;
   tutorialHintOpen = false;
@@ -3760,6 +3946,8 @@ function replayTutorial(id) {
     : mode === "daily" && campaignReturn ? campaignReturn
     : { chapter: chapterId, level: levelIndex,
         state: (won || busy) ? null : snapshot() };
+  analyticsSuppressLoad = true;
+  tutorialHoldSince = Date.now();
   if (id === chapterId) loadLevel(0);
   else switchChapter(id, 0);
   tutorialReturn = ret; /* loadLevel cleared it via hideTutorialForLoad */
@@ -3769,7 +3957,10 @@ bind("tutNext", advanceTutorial);
 bind("tutBack", function () {
   if (tutorialStep > 0) { tutorialToken++; tutorialStep--; renderTutorial(); }
 });
-bind("tutSkip", closeTutorial);
+bind("tutSkip", function () {
+  trackTutorialStep("skipped");
+  closeTutorial();
+});
 document.querySelectorAll(".tut-replay").forEach(function (btn) {
   btn.addEventListener("click", function () {
     uiClick(); closeDrawer();
@@ -4124,6 +4315,7 @@ function loadDaily(tierId, date) {
   var tier = DAILY_TIERS[tierId];
   if (!tier || !isDailyDate(date)) return;
   var board = generateDaily(date, tierId);
+  noteLevelLoad("daily:" + tierId + ":" + date);
   if (mode !== "daily") {
     campaignReturn = {
       chapter: chapterId, level: levelIndex,
@@ -4160,6 +4352,7 @@ function loadDaily(tierId, date) {
     if (gen !== resetGen) return;
     startSlide(); /* opening drop, free */
   }, reducedMotion ? 30 : 260);
+  beginAttempt(false);
 }
 function returnToCampaign() {
   var ret = campaignReturn ||
@@ -4449,6 +4642,8 @@ function openDailyPanel(opts) {
   renderDailyPanel();
   document.getElementById("dailyPanel").hidden = false;
   document.getElementById("dailyCard").scrollTop = 0;
+  track("daily_open", { tier: dailySel.tier, date: dailySel.date,
+    is_archive: dailySel.view === "archive" });
 }
 function closeDailyPanel() {
   document.getElementById("dailyPanel").hidden = true;
