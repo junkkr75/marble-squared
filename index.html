@@ -2542,8 +2542,7 @@ var lastWin = null; /* solved-level snapshot for the Share button */
    Spec: workspace/marble-squared/specs/analytics.md. Answers how
    many play/solve and where players get stuck. No accounts, no
    personal data: no autocapture, no session replay, no person
-   profiles, no cookies or stored id (memory persistence, a fresh
-   anonymous id per page load), GeoIP disabled, URL/referrer
+   profiles, a stored anonymous id so returning players count once, GeoIP disabled, URL/referrer
    stripped, and Do Not Track means the script is never loaded.
    track() is fire-and-forget: if PostHog is blocked or offline the
    queue is dropped and the game plays identically. */
@@ -2555,7 +2554,7 @@ var phDisabled = navigator.doNotTrack === "1" ||
 function track(event, props) {
   if (phDisabled) return;
   try {
-    var p = { game: "marble-squared",
+    var p = { app: "marble-squared", game: "marble-squared",
       surface: window.location.hostname === "marble-squared.vercel.app"
         ? "web" : "in_app_or_other",
       $process_person_profile: false, $geoip_disable: true };
@@ -2580,7 +2579,7 @@ if (!phDisabled) {
           disable_session_recording: true,
           disable_surveys: true,
           person_profiles: "never",
-          persistence: "memory",
+          persistence: "localStorage",
           respect_dnt: true,
           request_batching: false,
           sanitize_properties: function (props) {
@@ -2605,6 +2604,9 @@ if (!phDisabled) {
     document.head.appendChild(phScript);
   } catch (err) { phDisabled = true; }
 }
+track("$pageview", { path: window.location.pathname,
+  display_mode: (window.matchMedia && matchMedia("(display-mode: standalone)").matches) ? "standalone" : "browser" });
+window.addEventListener("appinstalled", function () { track("pwa_installed"); });
 /* One attempt = one entry into a board. Resetting the same board
    counts as a reset inside the attempt (level_win reports it);
    leaving for another board, or hiding the page, is an abandon. */
